@@ -26,6 +26,10 @@ case "$usage_plugin" in ''|*[!a-z0-9-]*) echo "Invalid provider slug" >&2; exit 
 gradle ":${usage_plugin}:pluginPackage"
 '''
 
+[tasks.test-build]
+description = "Exercise two native modules, signing, and combined catalog staging in isolation"
+run = "gradle -p buildSrc --max-workers=2 repositoryBuildTest"
+
 [tasks.build-all]
 description = "Build all unsigned plugin packages"
 run = "gradle pluginPackages"
@@ -37,6 +41,10 @@ run = '''
 case "$usage_plugin" in ''|*[!a-z0-9-]*) echo "Invalid provider slug" >&2; exit 1;; esac
 gradle ":${usage_plugin}:liveTest"
 '''
+
+[tasks.prepare-upgrade-test]
+description = "Build disposable upgrade catalogs for a fresh emulator only"
+run = "gradle prepareUpgradeTest"
 
 [tasks.verify-repo]
 description = "Verify existing artifacts against the pinned publisher without rebuilding"

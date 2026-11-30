@@ -1,0 +1,7 @@
+[
+  {"id":1,"name":"Abdullah Awad al-Juhani","arabic_name":"عبدالله عواد الجهني","relative_path":"abdullaah_3awwaad_al-juhaynee/","section_id":1,"file_formats":"mp3"},
+  {"id":2,"name":"Test Taraweeh Reciter","arabic_name":"قارئ التراويح","relative_path":"test/taraweeh/","section_id":2,"file_formats":["mp3","ogg"]},
+  {"id":3,"name":"Test Warsh Reciter","arabic_name":"قارئ ورش","relative_path":"test_warsh/","section_id":3,"file_formats":"mp3"},
+  {"id":4,"name":"Not MP3","relative_path":"unsupported/","section_id":1,"file_formats":"ogg"},
+  {"id":5,"name":"Bad path","relative_path":"../outside/","section_id":1,"file_formats":"mp3"}
+]

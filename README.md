@@ -1,24 +1,121 @@
 # WizeStream plugins
 
-Standalone native-plugin build tooling, with independently versioned packages and a combined signed installation catalog. Provider modules are added separately; this initial tooling snapshot includes none yet.
+Native Kotlin plugins in one repository: one independently versioned `.ppp` per provider and one combined installation catalog. This is a port of the provider behavior in [grayjay-plugins](https://github.com/yshalsager/grayjay-plugins), not a JavaScript compatibility layer.
+
+## First slice: QuranicAudio
+
+Implemented under [`plugins/quranicaudio`](plugins/quranicaudio):
+
+- Five home feeds: **Featured**, **Recitations**, **Haramain Taraweeh**, **Non-Hafs Recitations**, and **With Translations**. Each samples surah 1 from its reciters without fetching metadata for every reciter; add the feeds in WizeStream's home-tab settings.
+- Reciter channels, tracks/playlists channel tabs, and suggestions.
+- Audio, reciter, and playlist search; section, surah, and reciter filters. Reciter filter choices become available after the catalog loads or a saved catalog is restored; opening the filter UI never initiates networking.
+- Full-surah MP3 playback sources, public/direct-media URL recognition, and related tracks.
+- Paginated playlists based on the website's actual MP3 file lists, including partial recitations, with serializable continuation URLs. Counts remain unknown until the file list is loaded.
+- File availability and durations loaded when opening a reciter or playlist, with a service-local cache for 16 reciters. Tracks with missing timings remain playable; failed file-list requests can be retried.
+- Stream details use cached file metadata only: playback never waits for a per-reciter metadata request, even if another reciter is loading.
+- Profile-bound, 24-hour persisted catalog cache; malformed or expired saved state is refetched.
+
+The default audio search lists surah 1 per matching reciter; choose a surah filter or search `Surah 112` for another surah. Unknown reciter queries return no results rather than an unrelated fallback reciter. Ayah playback, chapters, subtitles, and comments are not QuranicAudio features. The service bundles the website's own icon from `https://quranicaudio.com/favicon.svg`, adapted to a transparent monochrome mark for host tinting; the unchanged source, adapted SVG, and provenance are under `plugins/quranicaudio/artwork/`. Duration fields are optional: unavailable timings remain unknown rather than hiding real files. Cold stream details may report an unknown duration; opening the reciter or playlist populates the timing cache. If the website's file list is unavailable, browsing that reciter/playlist shows an error instead of inventing 114 tracks; direct playback still works without that metadata. Broad feeds, search, and related items omit known-missing files using the cache without fetching every reciter's file list. The host displays a running playlist duration with `+` while additional pages remain.
+
+**Status:** private, unpublished first slice. An earlier build passed owner phone smoke testing; the rebuilt WizeStream 1.56.0+ candidate still needs Android API-24, minified-host, profile/saved-state, and update acceptance. Native API 2.0 and Android API 24 remain required.
+
+Additional providers will be registered as independent modules; shared code is extracted only when actually reused.
 
 ## Toolchain and SDK
 
-Run `mise install java gradle` for pinned OpenJDK 21.0.2 and Gradle 9.5.1. Normal plugin builds consume `PLUGIN_SDK_JAR`, `-PpluginSdkJar`, or `.sdk/wizestream-plugin-api.jar` and do not require app source.
+Normal development is **standalone**: no app source checkout is required. Java 21 and Gradle are managed by mise; you also need a compatible `wizestream-plugin-api.jar`. Packaging also needs Android SDK platform `android-37.0` (`android.jar`). The plugin build does not use AGP or the NDK.
 
-The optional `mise run sdk` exports from a clean upstream WizeStream 1.56.0 checkout matching `SDK_COMMIT`, verifies `SDK.sha256`, and atomically installs the JAR. Set `WIZESTREAM_DIR` to that checkout or use `build/sdk-source`. SDK export requires the host's Android prerequisites; ordinary package builds use Android platform `android-37.0` and build-only D8 9.2.41.
+```sh
+mise trust
+mise install java gradle
+```
 
-## Checks and packaging
+`mise.toml` pins **`java = "openjdk-21.0.2"`** and **`gradle = "9.5.1"`**. `mise.lock` records their Linux x64 downloads/checksums. Normal tasks use this standalone Gradle installation, not the app's wrapper. No separate repository wrapper, Node, or pnpm is needed.
 
-- `mise run check`: build-logic tests and checks for all registered providers.
-- `python3 scripts/test-export-sdk.py`: offline SDK export-guard tests.
-- `mise run build-all`: unsigned packages for registered providers.
-- `mise run generate-key`: explicit one-time persistent publisher-key creation; never overwrite or replace an established pair.
-- `mise run repo`: aggregate, sign, and verify a catalog against `publisher-key.pub`.
-- `mise run verify-repo`: verify existing artifact bytes without rebuilding.
+### Provide the SDK JAR
 
-Packages must retain their permanent ID/publisher and increment their own version code when published bytes change. Never commit signing keys, exported SDK binaries, or generated packages. Release promotion requires exact-artifact device acceptance; build checks alone do not prove Android runtime compatibility.
+Obtain the exported SDK JAR for the host you target. Point to it using environment variables, or put these machine-specific values in ignored `mise.local.toml`:
+
+```toml
+[env]
+PLUGIN_SDK_JAR = "/absolute/path/to/wizestream-plugin-api.jar"
+ANDROID_HOME = "/absolute/path/to/android-sdk"
+```
+
+Alternatively, place the JAR at **`.sdk/wizestream-plugin-api.jar`** (ignored by Git). This is the default when neither `PLUGIN_SDK_JAR` nor `-PpluginSdkJar` is supplied. For direct Gradle commands, use `mise exec -- gradle -PpluginSdkJar=/absolute/path/...`. SDK/key paths are resolved from the repository root, not individual provider modules. Root `local.properties` containing `sdk.dir=/absolute/path/to/android-sdk` is also supported for packaging.
+
+Kotlin 2.3.21 and host-library versions remain pinned in Gradle. D8 **9.2.41** is a build-only Maven dependency: Build Tools 36.1.0's bundled D8 cannot properly read Kotlin 2.3 metadata. The native DEX compiler profile remains API **23**, with NIO desugaring **2.1.5**; the plugin installation minimum remains API **24**. Build Tools and the NDK are not needed for ordinary plugin builds.
+
+### Optional: export or refresh the pinned SDK
+
+The SDK baseline is upstream **WizeStream v1.56.0**, commit **`f219fa1880997de913b534dd59ba39a07d4c56e2`**, recorded in `SDK_COMMIT`. To build it locally, use a clean checkout of that exact commit:
+
+```sh
+export ANDROID_HOME=/absolute/path/to/android-sdk
+git clone --depth 1 --branch v1.56.0 https://github.com/wizdom13/WizeStream.git build/sdk-source
+git -C build/sdk-source checkout --detach "$(< SDK_COMMIT)"
+mise run sdk
+```
+
+This optional export uses the upstream wrapper and Build Tools `36.1.0`, with accepted Android SDK licenses. It checks the source commit and clean working tree, disables automatic source formatting, exports the JAR, verifies `SDK.sha256`, and atomically replaces `.sdk/wizestream-plugin-api.jar`. A failed build, dirty checkout, or checksum mismatch leaves an existing SDK untouched. `WIZESTREAM_DIR=/absolute/path/to/pinned/checkout` can select another clean checkout of the same commit; mutable sibling app source is no longer the default.
+
+Ordinary plugin builds/tests remain standalone and never implicitly check out or build the app. CI performs this export only on an SDK-cache miss. Device testing requires a compatible app APK, not its source. The declared minimum host is **WizeStream 1.56.0**, aligned with the pinned SDK source. Although the clean export matches the previous SDK bytes, earlier hosts are not advertised without runtime acceptance testing. The manifest-only minimum-host change produces a new signed package digest; the previous phone smoke receipt does not validate that new candidate.
+
+## Test and build
+
+```sh
+mise run check                    # build-logic tests, then offline provider tests
+mise run test -- quranicaudio      # offline provider tests only
+mise run test-live -- quranicaudio # explicitly contacts QuranicAudio and a small media range
+mise run test-build               # isolated two-module native packaging/signing/catalog test
+mise run build -- quranicaudio    # unsigned .ppp
+mise run build-all                # every implemented provider
+mise run prepare-upgrade-test     # disposable signed upgrade cases; fresh emulator only
+mise run verify-repo              # verify existing build/repo artifacts and pinned publisher
+```
+
+Unsigned output:
+
+```text
+plugins/quranicaudio/build/plugin/quranicaudio-1.ppp
+```
+
+The archive contains the manifest, plugin classes/resources, license notices, and `classes.dex`, but no host-provided libraries. It is not independently installable on a released host without a matching signed catalog entry.
+
+Offline tests cover URL boundaries, JSON parsing, all five feeds and their independent pagination (including availability changes and cache eviction between pages), search/filter modes, channels/tabs, full and partial playlists, continuation serialization, cache/profile isolation, metadata failures/retries, and playback during a pending metadata request. Build-logic tests sign two temporary fixture packages, aggregate their catalog, remove stale staging artifacts, and reject invalid manifests, duplicate identities, tampering, and mismatched signing keys. `mise run test-build` additionally exercises the actual Gradle tasks with two native modules in a temporary workspace, including D8, persistent test-key reuse, and stale catalog cleanup; it needs the exported SDK and Android platform. These fixture packages/keys are not published.
+
+## Signing and installation
+
+Choose your permanent publisher identity **before** making packages available to users:
+
+```sh
+mise run generate-key # once; creates .keys/signing-key.pk8 and .keys/public-key.der
+mise run repo         # checks, packages, signs, verifies, and stages the complete catalog
+```
+
+Back up that pair securely. Key generation reuses complete pairs and refuses to replace incomplete ones. Keys are ignored by Git and never generated by ordinary tests/builds. To keep them externally, supply both `-PpluginSigningKey=/private/key.pk8` and `-PpluginPublicKey=/private/public.der` to Gradle's `generateSigningKey` / `repositoryIndex` tasks.
+
+Generated publication directory:
+
+```text
+build/repo/index.json
+build/repo/quranicaudio-1.ppp
+```
+
+Upload the catalog and **all** referenced packages together to the same HTTPS directory, such as assets in one GitHub release. Package links in the catalog are relative. Share the direct JSON URL, not a GitHub HTML page. In WizeStream, enable plugins, add the repository, install QuranicAudio, and restart the app. Do not publish a package until the exact signed artifact has passed Android API-24 and minified-release-host playback tests.
+
+For this private testing round, the package remains version 1. Replacing it requires uninstalling the installed plugin, restarting, installing the rebuilt package with its newly generated `index.json`, and restarting again; same-version in-place updates are rejected. If you pinned a custom `root` home tab, replace it with `Featured` in the host's home-tab settings. Existing channel/playlist URLs and the signing identity are unchanged.
+
+Published updates must keep the plugin ID and publisher pair and increase the provider manifest's `versionCode`. Uninstalling does not clear the publisher-key pin; disposable development keys are not a safe identity for packages users will later update. Never modify an archive after signing. A combined catalog must retain unchanged providers and their packages when publishing an update to another provider.
+
+## Adding the next provider
+
+1. Add its directory under `plugins/`, including source, `plugin.json`, and fixture tests.
+2. Apply `plugins { id("wizestream-plugin") }` in its module build file.
+3. Include/map its module in `settings.gradle.kts` as QuranicAudio does. Root checks/packages/catalog tasks discover included subprojects automatically.
+4. Choose a permanent ID/name, preserve the host-provided service ID, and advertise only implemented capabilities.
+5. Run its tests and package checks. Extract shared Kotlin source only when a second provider actually needs it; no shared runtime module is installed separately.
 
 ## License
 
-Provider source is AGPL-3.0-only (`LICENSE`); build tooling is GPL-3.0-or-later (`LICENSES/`). See `NOTICE.md` for attribution and artwork exceptions.
+Provider ports are **AGPL-3.0-only** (`LICENSE`); adapted packaging/build logic retains **GPL-3.0-or-later** notices (`LICENSES/`). See [`NOTICE.md`](NOTICE.md) for upstream revisions, attribution, and corresponding-source requirements. Preserve both sets of notices rather than relabeling the translated provider code as GPL-only.

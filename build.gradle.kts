@@ -31,6 +31,17 @@ tasks.register("verifyRepository") {
         )
     }
 }
+tasks.register("prepareUpgradeTest") {
+    group = "verification"
+    description = "Prepare disposable same-key upgrade and wrong-publisher packages; never use on an existing install"
+    dependsOn(":quranicaudio:pluginPackage")
+    doNotTrackState("QA signing keys are disposable and must never enter Gradle's build cache")
+    doLast {
+        val pkg = project(":quranicaudio").tasks.named<Zip>("pluginPackage").get().archiveFile.get().asFile
+        PluginRepository.prepareUpgradeTest(pkg, layout.buildDirectory.dir("qa/upgrade").get().asFile)
+        logger.lifecycle("Disposable QA catalogs: build/qa/upgrade/{baseline,upgrade,wrong-publisher}. Fresh emulator app data only.")
+    }
+}
 tasks.register("pluginPackages") {
     group = "plugin"
     dependsOn(subprojects.map { "${it.path}:pluginPackage" })

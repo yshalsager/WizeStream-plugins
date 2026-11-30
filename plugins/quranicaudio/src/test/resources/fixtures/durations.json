@@ -1,0 +1,27 @@
+{
+  "type": "data",
+  "nodes": [
+    null,
+    {
+      "type": "data",
+      "data": [
+        {"id": 1, "qari": 13, "files": 2},
+        1,
+        [15, 3, 9, 999, -1],
+        {"qari_id": 1, "surah_id": 1, "file_name": 4, "extension": 5, "format": 6},
+        "001.mp3",
+        "mp3",
+        {"duration": 7},
+        "43.815378",
+        2,
+        {"qari_id": 1, "surah_id": 8, "file_name": 10, "extension": 5, "format": 11},
+        "002.mp3",
+        {"duration": 12},
+        "5972.723125",
+        {"relative_path": 14},
+        "abdullaah_3awwaad_al-juhaynee/",
+        {"qari_id": 8, "surah_id": 1, "file_name": 4, "extension": 5, "format": 11}
+      ]
+    }
+  ]
+}
