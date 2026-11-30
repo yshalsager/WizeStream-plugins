@@ -171,7 +171,11 @@ Prototype the nested-content gap during the first vertical slice, rather than di
 
 ### Additional provider backlog
 
-- **FAQieh** — API reference: https://faqieh.com/api. Add as a future native provider, separately from the 25 Grayjay ports. Inspect its API contract, authentication, pagination, media formats, and usage terms before implementation; no API investigation or implementation has started.
+- **FAQieh** — additional provider outside the 25 Grayjay ports; [API reference](https://faqieh.com/api), [OpenAPI specification](https://faqieh.com/api-docs/openapi.yml). API feasibility investigated; implementation remains deferred pending prioritization.
+  - **Fit:** public, read-only `/api/v1` JSON endpoints for speakers, channels, playlists, media, cross-type search, and timed transcripts. No authentication or embedded API credential is required. Catalog browsing and cached-audio playback have high feasibility and medium expected implementation complexity.
+  - **Verified live:** catalog listings, media detail, media/transcript search, and paginated transcript segments. One API-provided `files.faqieh.com` audio URL returned HTTP 206 for a 32-byte range with `audio/webm`, independently of YouTube playback.
+  - **Playback qualification:** `platform: youtube` does not imply handoff is necessary when `audio_url` is present, but some sampled items have no cached audio. Full-catalog/video playback still needs the native YouTube handoff/resolver prototype; do not advertise every catalog record as directly playable or silently discard uncached records.
+  - **API constraints:** follow returned `next_page`; searches require at least three searchable characters and stop at page 100. Documented per-IP limits include 300 requests/minute per controller, a shared 60 searches/minute allowance, 60 paginated transcript reads/minute, and 10 full-transcript/download exports/minute. Respect `Retry-After`, use embedding to avoid per-item lookups, and fetch/cache subtitles lazily. TXT/SRT/PDF exports are documented; exports, Android playback, overall cached-audio coverage, and usage/artwork permissions were not verified.
 
 ## 6. Testing and acceptance
 
