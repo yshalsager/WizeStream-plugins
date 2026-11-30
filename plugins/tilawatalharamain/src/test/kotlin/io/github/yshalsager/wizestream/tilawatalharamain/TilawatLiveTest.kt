@@ -30,6 +30,19 @@ class TilawatLiveTest {
             override fun executeAsync(input: Request, callback: AsyncCallback): CancellableCall = error("Unused")
         })
         val service = TilawatService(12345, MemoryPreferences())
+        val entries = service.mainEntries(TilawatUrls.Ref("/"))
+        assertEquals(listOf("تصفح مكة", "تصفح المدينة"), entries.take(2).map { it.name })
+        assertEquals(10, entries.size)
+        for (entry in entries.take(2)) {
+            val root = service.getChannelExtractor(entry.url).apply { fetchPage() }
+            val sections = service.getChannelTabExtractor(root.tabs.single()).apply { fetchPage() }.initialPage.items
+            assertEquals(listOf("المصاحف والقراء", "الفروض", "التراويح", "المنوعات"), sections.map { it.name })
+            for (section in sections) {
+                val page = service.getChannelExtractor(section.url).apply { fetchPage() }
+                assertFalse(page.tabs.isEmpty())
+                assertTrue(page.name.startsWith(section.name + " — "))
+            }
+        }
         for (name in service.kioskList.availableKiosks) {
             val home = service.kioskList.getExtractorById(name, null).apply { fetchPage() }
             assertEquals("Expected the site's five cards in $name", 5, home.initialPage.items.size)

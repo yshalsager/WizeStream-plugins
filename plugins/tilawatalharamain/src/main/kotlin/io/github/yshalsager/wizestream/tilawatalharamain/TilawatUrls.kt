@@ -9,8 +9,11 @@ import org.schabi.newpipe.extractor.exceptions.ParsingException
 internal object TilawatUrls {
     const val BASE = "https://tilawatalharamain.com"
     const val ICON = "$BASE/img/mosques/app-name.png"
-    val sections = linkedMapOf("prayers" to "الفروض", "taraweeh" to "التراويح", "quran" to "المصحف", "miscellanies" to "المزيد")
+    val sections = linkedMapOf("prayers" to "الفروض", "taraweeh" to "التراويح", "quran" to "المصاحف والقراء", "miscellanies" to "المنوعات")
+    // Browse order is separate: saved search filters rely on section IDs 101–104.
+    val browseSections = listOf("quran", "prayers", "taraweeh", "miscellanies").associateWith { sections.getValue(it) }
     val mosques = listOf("makkah", "madinah")
+    val mosqueNames = mapOf("makkah" to "مكة", "madinah" to "المدينة")
     private val section = sections.keys.joinToString("|")
     private val recording = Regex("/($section)/([1-9][0-9]{0,9})")
     private val category = Regex("/($section)/c/([1-9][0-9]{0,9})")

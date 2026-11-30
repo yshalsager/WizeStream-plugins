@@ -2,7 +2,7 @@
 
 ## Scope and resolved transport findings
 
-The module is registered as `:tilawatalharamain`, version `2 / 0.1.1`, with only implemented native extractors. The initial prototype stopped on the host redirect contract. Following explicit authorization for a provider-private standard HTTPS transport and disposable test keys/certificates, it now uses `TilawatHttpsTransport` for site pages/forms, not the host downloader. No host/SDK changes or new dependencies were made.
+The module is registered as `:tilawatalharamain`, version `3 / 0.1.2`, with only implemented native extractors. The initial prototype stopped on the host redirect contract. Following explicit authorization for a provider-private standard HTTPS transport and disposable test keys/certificates, it now uses `TilawatHttpsTransport` for site pages/forms, not the host downloader. No host/SDK changes or new dependencies were made.
 
 Verified against the clean read-only host checkout at `f219fa1880997de913b534dd59ba39a07d4c56e2`:
 
@@ -17,7 +17,15 @@ Streaming bodies are capped at 4,000,000 bytes; connect/read timeouts, an elapse
 
 Required `lase` cookie liveness/applicability is checked before every uncached data request; missing/deleted/expired cookies cause that mosque's bootstrap/selection to be renewed before the GET, avoiding silent default-Makkah data. XSRF alone is insufficient. 419 renewal remains bounded to one retry. Opaque/missing-host URLs reject safely; local Arabic suggestions/collection matching normalize variants without altering server search form text.
 
-## Version 2: Android domain-specific trust correction
+## Version 3: clear city/section navigation
+
+The owner reported version 2 working, then approved two primary city browse pages with all four sections. Version 3 (`3 / 0.1.2`) exposes **تصفح مكة** and **تصفح المدينة**, followed by all eight explicitly city-labeled section shortcuts in MP3 Related. Each city's native Channels tab lists **المصاحف والقراء**, **الفروض**, **التراويح**, **المنوعات**, in that order. City and section pages can be followed/pinned as Channel home tabs; automatic directory kiosks or automatic home configuration are not claimed. Existing four recording feeds, URLs, source hierarchy, captured modes and TLS policy are unchanged. Browse order is separate from the stable 101–104 search section IDs; old section-name query aliases remain supported.
+
+`/tmp/wizestream-tilawat-v3-check.log` records **36 offline tests** (29 provider + 7 transport), the production-transport live test, root check and D8 packaging passing. New tests cover all ten typed/serializable local entries with zero metadata requests, both city roots through the real SDK `ChannelInfo` pipeline with no metadata errors, all four sections and reciters first, stable saved search section IDs and old/new labels. The expanded live check opens both roots and all eight section pages before the previous feed/search/hierarchy/media checks. An initial normalization regression from renaming the singular Quran label was fixed by preserving the old search alias, not weakening the test.
+
+Version-3 package SHA-256: `c63a4112abcfbfd8d69176afb9b090548a1b0f225de13a57a8823831befd2833`. No Android device was accessed or data reset; v3 is not device-retested. Artwork permission remains unreviewed and no public release is authorized. Earlier test bundles are preserved.
+
+## Version 2: Android domain-specific trust correction (historical)
 
 The owner reported version 1 failing before loading a Makkah kiosk on Samsung A52s / Android 14 (API 34), WizeStream `1.56.0-musicless.1`. The platform `RootTrustManager` rejected the wrapper's two-argument `checkServerTrusted`: domain-specific configurations require a hostname-aware check. Prior JVM/live-site tests did not exercise that Android policy.
 

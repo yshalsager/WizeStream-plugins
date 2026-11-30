@@ -48,11 +48,21 @@ internal fun TilawatService.channel(row: TilawatRow, ref: TilawatUrls.Ref) = Cha
     streamCount = row.count
     subscriberCount = -1
 }
-internal fun TilawatService.directories(ref: TilawatUrls.Ref): List<ChannelInfoItem> =
-    (listOf(TilawatRow("/", "Tilawat Al Haramain — ${ref.mosque}")) + TilawatUrls.sections.map { (id, name) -> TilawatRow("/$id", name) }).map { channel(it, ref) }
-internal fun TilawatService.browse(ref: TilawatUrls.Ref): TilawatPage =
-    if (ref.path == "/") TilawatPage("Tilawat Al Haramain — ${ref.mosque}", emptyList(), TilawatUrls.sections.map { (id, name) -> TilawatRow("/$id", name) })
-    else api.page(ref)
+internal fun TilawatService.directories(ref: TilawatUrls.Ref): List<ChannelInfoItem> {
+    val city = TilawatUrls.mosqueNames.getValue(ref.mosque)
+    return (listOf(TilawatRow("/", "تصفح $city")) + TilawatUrls.browseSections.map { (id, name) -> TilawatRow("/$id", "$name — $city") }).map { channel(it, ref) }
+}
+internal fun TilawatService.mainEntries(ref: TilawatUrls.Ref): List<ChannelInfoItem> {
+    val cities = TilawatUrls.mosques.map { directories(ref.copy(mosque = it)) }
+    return cities.map { it.first() } + cities.flatMap { it.drop(1) }
+}
+internal fun TilawatService.browse(ref: TilawatUrls.Ref): TilawatPage {
+    val city = TilawatUrls.mosqueNames.getValue(ref.mosque)
+    if (ref.path == "/") return TilawatPage("تصفح $city", emptyList(), TilawatUrls.browseSections.map { (id, name) -> TilawatRow("/$id", name) })
+    val data = api.page(ref)
+    val sectionName = TilawatUrls.sections[ref.path.removePrefix("/")]
+    return if (sectionName == null) data else data.copy(name = "$sectionName — $city")
+}
 internal fun TilawatService.selfPlaylist(ref: TilawatUrls.Ref, data: TilawatPage) = PlaylistInfoItem(serviceId,
     ref.copy(type = "playlist").url, data.name).apply {
     thumbnailUrl = TilawatUrls.ICON
@@ -75,7 +85,7 @@ class TilawatChannelExtractor(private val provider: TilawatService, handler: Lis
     override fun onFetchPage(downloader: Downloader) { data = provider.browse(ref) }
     override fun getName() = data.name
     override fun getAvatarUrl() = TilawatUrls.ICON
-    override fun getDescription() = "Tilawat Al Haramain — ${ref.mosque}. Browse the native channel tabs."
+    override fun getDescription() = "تلاوات الحرمين — ${TilawatUrls.mosqueNames.getValue(ref.mosque)}. تصفح المحتوى من التبويبات، وتابع الصفحة لإضافتها إلى الصفحة الرئيسية."
     override fun getSubscriberCount() = UNKNOWN_SUBSCRIBER_COUNT
     override fun getParentChannelName() = data.parent?.name
     override fun getParentChannelUrl() = data.parent?.let { ref.copy(path = it.path).url }
@@ -138,7 +148,16 @@ class TilawatSearchExtractor(private val provider: TilawatService, handler: Sear
             val categories = (section?.let { listOf(it) } ?: TilawatUrls.sections.keys.toList()).flatMap { id ->
                 provider.api.page(ref.copy(path = "/$id")).categories.map { provider.channel(it, ref) }
             }
-            rows = (directories + categories).filter { normalizeArabic(it.name).contains(normalizeArabic(searchString)) }.distinctBy { it.url }
+            val query = normalizeArabic(searchString)
+            rows = (directories + categories).filter {
+                // Preserve saved section-name searches after relabeling the browse entries.
+                val oldName = when (TilawatUrls.requireRef(it.url).path) {
+                    "/quran" -> "المصحف"
+                    "/miscellanies" -> "المزيد"
+                    else -> ""
+                }
+                normalizeArabic("${it.name} $oldName").contains(query)
+            }.distinctBy { it.url }
         } else {
             rows = if (searchString.isBlank()) emptyList() else provider.api.page(ref, searchString).tracks
                 .filter { section == null || it.path.startsWith("/$section/") }.map { provider.track(it, ref) }

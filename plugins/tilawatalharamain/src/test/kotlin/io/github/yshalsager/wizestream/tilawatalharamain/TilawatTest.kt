@@ -14,6 +14,7 @@ import org.junit.Test
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.Page
+import org.schabi.newpipe.extractor.channel.ChannelInfo
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
@@ -63,8 +64,8 @@ class TilawatTest {
         assertEquals(context.getPluginId(), manifest.getString("pluginId"))
         assertEquals(manifest.getString("name"), created.serviceInfo.name)
         assertEquals(54321, created.serviceId)
-        assertEquals(2, manifest.getInt("versionCode"))
-        assertEquals("0.1.1", manifest.getString("versionName"))
+        assertEquals(3, manifest.getInt("versionCode"))
+        assertEquals("0.1.2", manifest.getString("versionName"))
         assertEquals("2.0", manifest.getString("apiVersion"))
         assertEquals(1056000, manifest.getInt("minHostVersionCode"))
         assertEquals(24, manifest.getInt("minAndroidSdk"))
@@ -161,6 +162,48 @@ class TilawatTest {
         assertTrue(downloader.requests.none { it.url().contains("/c/") })
         val queries = downloader.requests.filter { it.httpMethod() == "GET" && !it.url().endsWith("/search") }
         assertEquals(4, queries.size)
+    }
+    @Test fun `all main entries are typed local browse pages with both cities first`() {
+        val entries = service.mainEntries(TilawatUrls.Ref("/quran/1", "madinah", true, 42))
+        assertEquals(listOf("تصفح مكة", "تصفح المدينة", "المصاحف والقراء — مكة", "الفروض — مكة", "التراويح — مكة", "المنوعات — مكة",
+            "المصاحف والقراء — المدينة", "الفروض — المدينة", "التراويح — المدينة", "المنوعات — المدينة"), entries.map { it.name })
+        assertEquals(10, entries.map { it.url }.distinct().size)
+        for (entry in entries) {
+            assertEquals(service.serviceId, entry.serviceId)
+            assertTrue(service.channelLHFactory.acceptUrl(entry.url))
+            val ref = TilawatUrls.requireRef(restored(entry).url)
+            assertTrue(ref.video)
+            assertEquals(0L, ref.seconds)
+        }
+        assertTrue(downloader.requests.isEmpty())
+    }
+    @Test fun `both pinnable city roots expose all four sections reciters first with captured context`() {
+        for ((city, name) in listOf("makkah" to "مكة", "madinah" to "المدينة")) {
+            val saved = TilawatUrls.Ref("/", city, true).url
+            preferences.putBoolean("prefer_video", false)
+            val root = ChannelInfo.getInfo(service, saved)
+            assertTrue(root.errors.isEmpty())
+            assertEquals(service.serviceId, root.serviceId)
+            assertEquals("تصفح $name", root.name)
+            assertEquals(listOf("channels"), root.tabs.map { it.contentFilters.single().name })
+            val children = service.getChannelTabExtractor(restored(root.tabs.single())).apply { fetchPage() }.initialPage.items
+            assertEquals(listOf("المصاحف والقراء", "الفروض", "التراويح", "المنوعات"), children.map { it.name })
+            assertEquals(listOf("/quran", "/prayers", "/taraweeh", "/miscellanies"), children.map { TilawatUrls.requireRef(it.url).path })
+            assertTrue(children.all { it is ChannelInfoItem && it.serviceId == service.serviceId })
+            assertTrue(children.all { TilawatUrls.requireRef(it.url).let { ref -> ref.mosque == city && ref.video } })
+        }
+        assertTrue(downloader.requests.isEmpty())
+        assertEquals("المصاحف والقراء — المدينة", channel("/quran", "madinah").name)
+    }
+    @Test fun `reciter first browse order never remaps saved search section identifiers`() {
+        for ((id, path) in listOf(101 to "/prayers", 102 to "/taraweeh", 103 to "/quran", 104 to "/miscellanies")) {
+            val items = search(1, "", section = id).initialPage.items
+            assertEquals(path, TilawatUrls.requireRef(items.first().url).path)
+        }
+        assertEquals("المصاحف والقراء", service.searchQHFactory.getFilterItem(103)!!.name)
+        assertEquals("المنوعات", service.searchQHFactory.getFilterItem(104)!!.name)
+        assertTrue(search(1, "المزيد").initialPage.items.any { TilawatUrls.requireRef(it.url).path == "/miscellanies" })
+        assertTrue(search(1, "المصاحف").initialPage.items.any { TilawatUrls.requireRef(it.url).path == "/quran" })
     }
     @Test fun `real public form protocol uses independent mosque sessions and server result markup`() {
         val first = search().initialPage.items
@@ -268,7 +311,8 @@ class TilawatTest {
         assertEquals(NewPipe.getService("YouTube").serviceId, video.serviceId)
         assertTrue(video.url.endsWith("t=15s"))
         assertEquals("", video.uploaderUrl)
-        assertEquals(5, related.filterIsInstance<ChannelInfoItem>().size)
+        assertEquals(10, related.filterIsInstance<ChannelInfoItem>().size)
+        assertEquals(listOf("تصفح مكة", "تصفح المدينة"), related.filterIsInstance<ChannelInfoItem>().take(2).map { it.name })
         assertEquals(before, downloader.requests.size)
         val owner = NewPipe.getService(video.serviceId).getStreamExtractor(video.url)
         assertEquals(video.serviceId, owner.serviceId)

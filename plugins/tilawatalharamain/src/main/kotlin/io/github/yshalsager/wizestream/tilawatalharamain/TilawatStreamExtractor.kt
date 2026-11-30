@@ -41,6 +41,6 @@ class TilawatStreamExtractor internal constructor(private val provider: TilawatS
                 uploaderUrl = ""
             }))
         }
-        addAll(provider.directories(ref))
+        addAll(provider.mainEntries(ref))
     }
 }
