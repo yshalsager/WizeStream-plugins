@@ -35,7 +35,7 @@ internal fun FaqiehService.mediaItem(row: JsonObject, video: Boolean, seconds: L
     val available = if (video) youtube != null else cached != null || youtube != null
     return StreamInfoItem(if (external) NewPipe.getService("YouTube").serviceId else serviceId,
         if (external) youtube else FaqiehUrls.Ref("media", id, video, seconds).url,
-        row.label() + when { !available -> " [unavailable]"; external && !video -> " [YouTube: use Listen]"; else -> "" },
+        row.label() + when { !available -> " [unavailable]"; external && !video -> " صوتي"; else -> "" },
         if (video || external) StreamType.VIDEO_STREAM else StreamType.AUDIO_STREAM).apply {
         duration = (row["duration"] as? Number)?.toLong()?.takeIf { it >= 0 } ?: -1L
         uploaderName = ownerName(row)

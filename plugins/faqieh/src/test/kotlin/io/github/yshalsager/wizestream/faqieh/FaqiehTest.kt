@@ -52,7 +52,7 @@ class FaqiehTest {
         val created = entry.createService(54321, context)
         assertEquals(54321, created.serviceId)
         assertEquals(manifest.getString("name"), created.serviceInfo.name)
-        assertEquals(3, manifest.getInt("versionCode"))
+        assertEquals(4, manifest.getInt("versionCode"))
         assertEquals("boolean", manifest.getArray("settings").getObject(0).getString("type"))
         val icon = ImageIO.read(javaClass.getResource("/icon.png"))
         assertEquals(256, icon.width)
@@ -80,18 +80,20 @@ class FaqiehTest {
         assertEquals(0, downloader.requests.size)
     }
 
-    @Test fun `feeds keep cached audio native and label uncached YouTube Listen handoff without fanout`() {
+    @Test fun `feeds keep cached audio native and use Arabic audio label without changing YouTube routing`() {
         val audio = service.kioskList.defaultKioskExtractor.apply { fetchPage() }.initialPage
         assertEquals(3, audio.items.size)
         assertEquals(service.serviceId, audio.items[0].serviceId)
         assertEquals(StreamType.AUDIO_STREAM, (audio.items[0] as StreamInfoItem).streamType)
         assertEquals(NewPipe.getService("YouTube").serviceId, audio.items[1].serviceId)
         assertEquals(StreamType.VIDEO_STREAM, (audio.items[1] as StreamInfoItem).streamType)
-        assertTrue(audio.items[1].name.endsWith("[YouTube: use Listen]"))
+        assertEquals(downloader.row(2).label() + " صوتي", audio.items[1].name)
+        assertEquals(downloader.row(1).label(), audio.items[0].name)
         assertTrue(audio.items[2].name.contains("unavailable"))
         val video = service.kioskList.getExtractorById("Video", null).apply { fetchPage() }.initialPage
         assertEquals(NewPipe.getService("YouTube").serviceId, video.items[0].serviceId)
         assertTrue(video.items[0].url.startsWith("https://www.youtube.com/watch?v="))
+        assertEquals(downloader.row(1).label(), video.items[0].name)
         assertEquals(StreamType.VIDEO_STREAM, (video.items[0] as StreamInfoItem).streamType)
         assertTrue((video.items[0] as StreamInfoItem).uploaderUrl.startsWith("https://www.youtube.com/channel/"))
         assertEquals(1, downloader.requests.size)
