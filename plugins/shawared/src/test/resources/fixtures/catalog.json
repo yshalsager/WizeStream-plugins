@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "poems": [
+    {
+      "id": "test-poem",
+      "title": "قَصِيدَةُ تَجْرِبَةٍ",
+      "titles": {
+        "en": "A test poem"
+      },
+      "poet": "poet-one",
+      "opening": {
+        "n": 1,
+        "sadr": "نص الشطر الأول",
+        "ajuz": "نص الشطر الثاني"
+      },
+      "recitations": [
+        {
+          "id": "studio-take",
+          "reciter": "reader-one",
+          "duration": 12.6,
+          "audio": "test-poem/studio-take.012345abcdef.m4a"
+        },
+        {
+          "id": "live-take",
+          "reciter": "reader-two",
+          "duration": 13.7,
+          "audio": "test-poem/live-take.abcdef012345.m4a"
+        }
+      ]
+    }
+  ],
+  "poets": {
+    "poet-one": {
+      "id": "poet-one",
+      "name": "شَاعِرُ التَّجْرِبَةِ",
+      "names": {
+        "en": "Test Poet"
+      }
+    }
+  },
+  "reciters": {
+    "reader-one": {
+      "id": "reader-one",
+      "name": "قَارِئُ التَّجْرِبَةِ",
+      "names": {
+        "en": "Test Reader"
+      }
+    },
+    "reader-two": {
+      "id": "reader-two",
+      "name": "قارئ آخر",
+      "names": {
+        "en": "Other Reader"
+      }
+    }
+  }
+}

@@ -1,0 +1,24 @@
+Shawared provider — independently implemented against the public JSON interface.
+Plugin code: AGPL-3.0-only (see LICENSE). No Shawared application code is included.
+
+Content source: Shawared · شوارد, https://shawared.com/
+Copyright 2026 الكتب المُيسّرة (EasyBooks).
+Edited/vowelled texts, explanations, translations and timings: CC BY-NC-SA 4.0
+https://creativecommons.org/licenses/by-nc-sa/4.0/
+https://github.com/ieasybooks/shawared/blob/main/LICENSE-CONTENT.txt
+
+The plugin converts the selected recording's half-verse timings and edited text
+into an inline Arabic SRT transcript at runtime; it also displays poem text in
+the description. These adaptations of content remain subject to CC BY-NC-SA 4.0,
+not the plugin code's AGPL license. Poem text and timings are fetched at runtime,
+not bundled. A small snapshot of theme labels and reciter names from the public
+catalog is bundled for offline feed discovery: https://shawared.com/content/v1/catalog.json
+Test fixtures are synthetic, not copies of Shawared content.
+
+Recordings belong to their reciters and are excluded from Shawared's repository
+licenses. No recordings are bundled or mirrored. Audio integration permissions
+must be clarified before public release; public availability is not a license.
+
+Shawared's name/mark is not covered by the content license. icon.png is an original
+generic waveform made for this plugin (AGPL-3.0-only), not Shawared's official mark.
+No per-poem artwork or upstream screenshots are included.

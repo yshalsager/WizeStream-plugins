@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "lang": "ar",
+  "poem": {
+    "id": "test-poem",
+    "title": "قَصِيدَةُ تَجْرِبَةٍ",
+    "poet": "poet-one",
+    "abyat": [
+      {
+        "n": 1,
+        "sadr": "نص الشطر الأول",
+        "ajuz": "نص الشطر الثاني"
+      },
+      {
+        "n": 2,
+        "sadr": "صدر ثان",
+        "ajuz": "عجز ثان"
+      }
+    ]
+  },
+  "recitations": [
+    {
+      "id": "studio-take",
+      "reciter": "reader-one",
+      "duration": 12.6,
+      "audio": "test-poem/studio-take.012345abcdef.m4a",
+      "timeline": [
+        [
+          "1.1",
+          0.48,
+          4.6
+        ],
+        [
+          "1.2",
+          5.16,
+          9.26
+        ],
+        [
+          "2.1",
+          9.86,
+          10.5
+        ],
+        [
+          "2.2",
+          11.1,
+          12.5
+        ]
+      ]
+    },
+    {
+      "id": "live-take",
+      "reciter": "reader-two",
+      "duration": 13.7,
+      "audio": "test-poem/live-take.abcdef012345.m4a",
+      "timeline": [
+        [
+          "1.1",
+          0.6,
+          4.7
+        ],
+        [
+          "1.2",
+          5.3,
+          9.5
+        ]
+      ]
+    }
+  ],
+  "poet": {
+    "id": "poet-one",
+    "name": "شاعر التجربة"
+  },
+  "reciters": {
+    "reader-one": {
+      "id": "reader-one",
+      "name": "قَارِئُ التَّجْرِبَةِ"
+    },
+    "reader-two": {
+      "id": "reader-two",
+      "name": "قارئ آخر"
+    }
+  }
+}

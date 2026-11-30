@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "lang": "ar",
+  "person": {
+    "id": "reader-one",
+    "name": "قارئ التجربة",
+    "bio": "سيرة تجريبية"
+  },
+  "poems": [
+    "test-poem"
+  ]
+}
