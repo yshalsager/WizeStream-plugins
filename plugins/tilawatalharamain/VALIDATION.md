@@ -1,0 +1,68 @@
+# Native Tilawat Al Haramain validation — unpublished
+
+## Scope and resolved transport findings
+
+The module is registered as `:tilawatalharamain`, version `1 / 0.1.0`, with only implemented native extractors. The initial prototype stopped on the host redirect contract. Following explicit authorization for a provider-private standard HTTPS transport and disposable test keys/certificates, it now uses `TilawatHttpsTransport` for site pages/forms, not the host downloader. No host/SDK changes or new dependencies were made.
+
+Verified against the clean read-only host checkout at `f219fa1880997de913b534dd59ba39a07d4c56e2`:
+
+- `DownloaderImpl.java:83–84,208–213` uses a redirect-enabled shared client and ignores `Request.followRedirects()`. Private connections now disable redirects themselves and reject all 3xx before reading the body.
+- `extractor/NewPipe.java:177–193` installs permissive global URLConnection certificate/hostname defaults. Every private connection instead receives its own explicitly initialized SSLContext and verifier.
+- The supplied Android-24 Conscrypt snapshot at `/tmp/wizestream-android24-trustmanager.java:361–375` invokes the global verifier for HTTPS endpoint identification. A verifier callback alone is also not an unconditional JVM gate. The private delegating X509 trust manager therefore performs real platform chain validation **and mandatory exact-apex leaf DNS SAN identity during authentication**, independent of either default/callback behavior.
+- `App.kt:225` installs the default `AppProxySelector`; its installation also provides the scoped Java Authenticator. The transport uses ordinary `URL.openConnection()`, with no explicit proxy, fallback-direct path, private host reflection or global network-state changes.
+
+Production accepts only canonical HTTPS requests to `tilawatalharamain.com:443` and supported site paths, with no userinfo/query/fragment. Exact legacy HTTP shares are normalized locally, never fetched over HTTP. Certificate identity accepts only an ASCII type-2 DNS SAN exactly equal, case-insensitively, to the fixed apex. Real chain validation remains mandatory. Wildcard/CN/IDNA matching is not implemented. Platform roots are preserved; the pinned public ISRG Root X1 certificate is added only if absent on Android API 24, never on modern Android/JVM. Provenance/fingerprints are in the bundled `TILAWAT_TLS_NOTICE.txt`.
+
+Streaming bodies are capped at 4,000,000 bytes; connect/read timeouts, an elapsed read-loop deadline, header/form limits, closed streams and unconditional disconnect apply. URLConnection cannot override CookieHandler per connection, so a process-global CookieHandler causes a clear fail-closed error rather than borrowed cookies. No global handler is installed by the pinned app. Media and native YouTube stay on the host path, without provider session headers.
+
+Required `lase` cookie liveness/applicability is checked before every uncached data request; missing/deleted/expired cookies cause that mosque's bootstrap/selection to be renewed before the GET, avoiding silent default-Makkah data. XSRF alone is insufficient. 419 renewal remains bounded to one retry. Opaque/missing-host URLs reject safely; local Arabic suggestions/collection matching normalize variants without altering server search form text.
+
+## Commands and results
+
+All real Gradle invocations ran serially as one heavy job at a time with:
+
+```text
+JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2
+ANDROID_HOME=/home/yshalsager/Android/Sdk
+nice -n 10 gradle --max-workers=2 ...
+```
+
+Logs below are ignored local files under `build/validation/` in `/home/yshalsager/repos/WizeStream-plugins/build/worktrees/tilawatalharamain`:
+
+| Command suffix / command | Result | Log |
+| --- | --- | --- |
+| `:tilawatalharamain:test` | **31** offline tests passed: 26 provider + 5 transport/TLS tests | `tilawat-test.log` |
+| `:tilawatalharamain:liveTest check` | One production-transport live test passed; root check passed (31 Tilawat, 35 FAQieh, 21 QuranicAudio offline tests, up-to-date where applicable) | `final-live-check.log` |
+| `-p buildSrc test` | All **9** build-logic unit tests passed, including disposable signing guards | `buildsrc-test.log` |
+| `-p buildSrc test repositoryBuildTest` | Full native integration passed for three providers plus a fourth packaging fixture; unit tests up-to-date | `native-integration.log` |
+| `pluginPackages` | All three unsigned packages validated; new Tilawat D8 output built, unchanged providers up-to-date | `plugin-packages.log` |
+| `/usr/bin/python3 scripts/test-export-sdk.py` | **7** offline guards passed, temporary fake SDK/Gradle fixtures only | `exporter-guards.log` |
+| `/usr/bin/python3 scripts/test-publish-release.py` | **8** offline guards passed, stubbed GitHub CLI only | `publisher-guards.log` |
+
+No existing test expectations were weakened. Re-registration fixes the earlier integration mismatch: its expected packages enumerate every manifest directory, while packaging uses included projects. The unchanged native integration now exercises all three real providers plus its fixture, D8, temporary key reuse, combined catalog signatures, stale-package removal and disposable upgrade cases. Only its temporary workspace is signed; no real repository catalog or production key is used.
+
+## What the tests establish
+
+**Actually live:** the opt-in test uses the exact production private transport after `NewPipe.init()` poisons TLS defaults, with a host downloader that fails if used for site requests. It completes public hidden-token/Set-Cookie/bootstrap and mosque-selection/search forms for independent Makkah/Madinah sessions, checks all four five-card home feeds and distinct Quran catalogs, parent `/quran/c/67` leading to leaf `/quran/c/61`, parent `/quran/c/68`, the current leaf's actual 114 recordings, native MP3 metadata for `/quran/1`, and MP3-only `/prayers/37322` under video preference. A separate cookie-less media client receives 32 bytes via HTTP 206 `audio/mpeg` from the official audio source. No full audio download or YouTube stream request is made.
+
+**Owned loopback TLS/proxy:** actual production URLConnection traffic routes through an installed default ProxySelector to one bounded loopback CONNECT+TLS endpoint at a time. The endpoint terminates TLS itself and never forwards or resolves the requested external origin. Disposable keytool certificates/stores cover trusted exact-apex SAN success, untrusted-chain rejection, trusted wrong SAN with a matching apex CN rejection, and trusted CN-only/missing-SAN rejection. Every negative case asserts a certificate-related SSLHandshakeException and **zero tunneled origin HTTP bytes**, not merely missing cookies. Each case uses isolated TLS contexts. CONNECT contains no site Cookie/CSRF headers. Actual redirects cause no second origin request. Endpoints/streams are closed, threads bounded/joined, and JVM proxy/authenticator/cookie/NewPipe/TLS globals restored in finally.
+
+**Other fixtures:** malformed/non-ASCII/wildcard/trailing-dot/NUL/missing identity entries, legacy-only root merging, streaming/declared-size bounds, all 3xx statuses, origin validation, global-cookie refusal, both HTML list structures, nested/direct/empty collections, no detail fanout, required-cookie renewal before a would-be default-Makkah 200 GET, public form failures/419/429, profile isolation, Arabic matching/server text preservation, kiosk IDs, preference capture, native page/item serialization, snapshot fingerprints, native YouTube ownership and Related timestamps without YouTube networking. HTML fixtures are deterministic minimal reconstructions, not verbatim token-bearing probe pages. Anonymous tokens/cookies remain in service memory only, never persisted, printed, or placed in media DTOs.
+
+## Package integrity
+
+`build/validation/packages.sha256` records:
+
+```text
+1a19a12af13be074a7af2d2d506cbadcb378b300b4ff0da9af87400455120dfe  plugins/quranicaudio/build/plugin/quranicaudio-1.ppp
+7837130eb179df67c47310c0b754e5c431b494b961ae2759bef94e7fb2982052  plugins/faqieh/build/plugin/faqieh-1.ppp
+2620f0027b48b4d883977830bbf985fbc0f72db6df638a68887390d6024b99cb  plugins/tilawatalharamain/build/plugin/tilawatalharamain-1.ppp
+```
+
+QuranicAudio exactly matches the owner's required published SHA-256; FAQieh retains the same digest as the initial baseline build. Their source/version/package inputs and root NOTICE/LICENSE were not changed. The SDK symlink/target remain unchanged at SHA-256 `f1ea273b8c4e7abc322eaf683d8f54129a7b9427ca4ced42566d43a6511d874b`. No SDK export was performed (export guards use only temporary fakes). Original wordmark/probe source both hash to `fe340b4a53d7c8eda00649dec830df3e0c789d5a1eb93efd7cd0de06ef67cedf`.
+
+## Remaining limits
+
+No Android device/emulator, API-24 Conscrypt execution, minified host, actual MP3 player, real YouTube playback/captions, host pinning/history/restoration or profile switching was exercised. JVM handshake/root-policy coverage is not Android execution proof. Collections search deliberately covers the immediate section index, not recursive descendants; HTML/server behavior can change; snapshots expire; auto-enqueue must remain off for manual Play video; artwork redistribution permission is unreviewed. Exact-apex SAN policy intentionally rejects otherwise-valid wildcard-only/CN-only replacements.
+
+No push/merge/tag/release/upload, production-key access, real-catalog signing, host/SDK change, or device operation occurred. Only explicitly authorized disposable test certificates/keys and temporary integration catalogs were generated/read/signed.

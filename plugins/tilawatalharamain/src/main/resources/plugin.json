@@ -1,0 +1,25 @@
+{
+  "pluginId": "io.github.yshalsager.wizestream.tilawatalharamain",
+  "name": "Tilawat Al Haramain",
+  "versionCode": 1,
+  "versionName": "0.1.0",
+  "host": "wizestream",
+  "apiVersion": "2.0",
+  "icon": "icon.png",
+  "minHostVersionCode": 1056000,
+  "minAndroidSdk": 24,
+  "requiredCapabilities": ["profile-preferences"],
+  "author": "yshalsager",
+  "entryClass": "io.github.yshalsager.wizestream.tilawatalharamain.TilawatAlHaramainPlugin",
+  "description": "Public Haramain MP3 recordings, four Recent/Random mosque feeds, hierarchical browse channels, direct-category playlists and server recording search. Optional native YouTube handoff; audio-only recordings remain playable. Keep host auto-enqueue off for the Play video Related action.",
+  "issueUrl": "https://github.com/yshalsager/WizeStream-plugins/issues",
+  "settings": [
+    {
+      "key": "prefer_video",
+      "type": "boolean",
+      "title": "Prefer YouTube video",
+      "summary": "Open recordings with YouTube when a validated video exists. Audio-only recordings still use the official MP3. YouTube owns handed-off details and captions; choose Listen/Video manually.",
+      "default": false
+    }
+  ]
+}

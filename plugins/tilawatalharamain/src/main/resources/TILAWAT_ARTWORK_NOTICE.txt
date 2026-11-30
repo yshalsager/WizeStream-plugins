@@ -1,0 +1,11 @@
+Tilawat Al Haramain artwork and provider provenance
+
+Website wordmark: https://tilawatalharamain.com/img/mosques/app-name.png
+Retrieved during public website research on 2026-11-30. Original retained at
+plugins/tilawatalharamain/artwork/app-name.png; icon.png is a centered, resized
+transparent adaptation for native host tinting. Artwork rights and redistribution
+permission are unreviewed. No copyright ownership or license grant is claimed.
+
+Provider behavior reference (no JavaScript runtime bundled): grayjay-plugins,
+src/plugins/tilawatalharamain/index.js and its live tests, by yshalsager.
+Native implementation is AGPL-3.0-only, as marked in its source files.
