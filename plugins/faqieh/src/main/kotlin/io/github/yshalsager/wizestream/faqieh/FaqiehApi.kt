@@ -8,6 +8,7 @@ import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.exceptions.ParsingException
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 
 internal fun resourceId(value: Any?): Long = value?.toString()?.takeIf { Regex("[1-9][0-9]*").matches(it) }?.toLongOrNull()
     ?: throw ParsingException("Invalid Faqieh resource ID")
@@ -43,7 +44,11 @@ internal class FaqiehApi(private val now: () -> Long = System::currentTimeMillis
         val url = "${FaqiehUrls.API}$path?$query"
         if (!fresh) synchronized(cache) { cache[url]?.takeIf { it.expires > now() }?.let { return it.body } }
         if (now() < retryUntil) throw ExtractionException("Faqieh rate limit: retry in ${(retryUntil - now() + 999) / 1000} seconds")
-        val response = downloader.get(url)
+        val response = try { downloader.get(url) } catch (_: ReCaptchaException) {
+            // shortcut: the host hides 429 headers; use the API's documented 60s until headers are exposed.
+            retryUntil = now() + 60_000
+            throw ExtractionException("Faqieh rate limit: retry in 60 seconds")
+        }
         if (response.responseCode() == 429) {
             val delay = response.getHeader("Retry-After")?.toLongOrNull()?.coerceIn(1, 3600) ?: 60
             retryUntil = now() + delay * 1000

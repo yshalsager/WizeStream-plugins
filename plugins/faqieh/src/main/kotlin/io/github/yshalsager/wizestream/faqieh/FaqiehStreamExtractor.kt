@@ -28,7 +28,8 @@ class FaqiehStreamExtractor(private val provider: FaqiehService, handler: LinkHa
     override fun getStreamType() = StreamType.AUDIO_STREAM
     override fun getLength() = (row["duration"] as? Number)?.toLong()?.takeIf { it >= 0 } ?: -1L
     override fun getTimeStamp() = ref.seconds
-    override fun getOriginalUrl() = "${FaqiehUrls.BASE}/ar/media/${ref.number}" + if (ref.seconds > 0) "?t=${ref.seconds}" else ""
+    override fun getOriginalUrl() = "${FaqiehUrls.BASE}/ar/media/${ref.number}?mode=${if (ref.video) "video" else "audio"}" +
+        if (ref.seconds > 0) "&t=${ref.seconds}" else ""
     override fun getAudioStreams(): List<AudioStream> = listOf(AudioStream.Builder()
         .setId("faqieh-cached-audio").setContent(FaqiehUrls.file(row.getString("audio_url", null))!!, true)
         // Extensionless cached URLs can have different containers; let the player sniff the response.

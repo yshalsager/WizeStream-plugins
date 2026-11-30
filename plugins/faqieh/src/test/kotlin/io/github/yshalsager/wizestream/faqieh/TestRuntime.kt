@@ -11,6 +11,7 @@ import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
 import org.schabi.newpipe.extractor.plugin.PluginPreferences
+import org.schabi.newpipe.extractor.exceptions.ReCaptchaException
 
 internal class MemoryPreferences : PluginPreferences {
     val values = mutableMapOf<String, String>()
@@ -26,6 +27,7 @@ internal class FixtureDownloader : Downloader() {
     val fixture: JsonObject = JsonParser.`object`().from(javaClass.getResource("/fixtures/api.json")!!.readText())
     val requests = mutableListOf<String>()
     var status = 200
+    var hostThrottle = false
     var overrideBody: String? = null
     var headers: Map<String, List<String>> = emptyMap()
     var overrideNext: Any? = 2
@@ -35,6 +37,7 @@ internal class FixtureDownloader : Downloader() {
         val uri = URI(request.url())
         check(uri.scheme == "https" && uri.host == "faqieh.com") { "Unexpected network request: ${request.url()}" }
         requests += request.url()
+        if (hostThrottle) throw ReCaptchaException("reCaptcha Challenge requested", request.url())
         val path = uri.path.removePrefix("/api/v1")
         val params = FaqiehUrls.query(uri)
         val page = params["page"]?.toInt() ?: 1

@@ -60,7 +60,7 @@ class FaqiehTest {
     }
 
     @Test fun `URL handlers are local strict and preserve mode and timestamp`() {
-        val urls = listOf("https://faqieh.com/ar/media/1?t=42", "https://faqieh.com/en/media/1?mode=video&t=15", "faqieh://media/1?mode=audio&t=0")
+        val urls = listOf("https://faqieh.com/ar/media/1?t=42.75", "https://faqieh.com/en/media/1?mode=video&t=15", "faqieh://media/1?mode=audio&t=0")
         for (url in urls) {
             assertTrue(url, service.streamLHFactory.acceptUrl(url))
             val handler = service.streamLHFactory.fromUrl(url)
@@ -194,7 +194,18 @@ class FaqiehTest {
         assertEquals(MediaFormat.SRT, subtitles.single().format)
         assertTrue(extractor.getSubtitles(MediaFormat.VTT).isEmpty())
         assertEquals(1, downloader.requests.size)
-        assertEquals("https://faqieh.com/ar/media/1?t=12", extractor.originalUrl)
+        assertEquals("https://faqieh.com/ar/media/1?mode=audio&t=12", extractor.originalUrl)
+    }
+
+    @Test fun `explicit audio mode survives public original URL reload under video preference`() {
+        preferences.putBoolean("prefer_video", true)
+        val audio = service.getStreamExtractor("faqieh://media/1?mode=audio&t=42.75").apply { fetchPage() }
+        assertEquals(service.serviceId, audio.serviceId)
+        assertTrue(audio.originalUrl.contains("mode=audio"))
+        val reloaded = service.getStreamExtractor(audio.originalUrl).apply { fetchPage() }
+        assertEquals(service.serviceId, reloaded.serviceId)
+        assertEquals(42L, reloaded.timeStamp)
+        assertEquals(42L, FaqiehUrls.ref("https://faqieh.com/ar/media/1?t=42.75")!!.seconds)
     }
 
     @Test fun `cold uncached URLs and video preference return the owning YouTube extractor`() {
@@ -267,6 +278,21 @@ class FaqiehTest {
         downloader.headers = mapOf("Retry-After" to listOf("60"))
         assertThrows(ExtractionException::class.java) { api.get("/media", emptyMap(), downloader) }
         downloader.status = 200
+        assertThrows(ExtractionException::class.java) { api.get("/speakers", emptyMap(), downloader) }
+        assertEquals(1, downloader.requests.size)
+        clock = 60_000
+        api.get("/media", emptyMap(), downloader)
+        assertEquals(2, downloader.requests.size)
+    }
+
+    @Test fun `host converted 429 errors back off without opening a CAPTCHA flow`() {
+        var clock = 0L
+        val api = FaqiehApi { clock }
+        downloader.hostThrottle = true
+        val failure = assertThrows(ExtractionException::class.java) { api.get("/media", emptyMap(), downloader) }
+        assertTrue(failure.message!!.contains("rate limit"))
+        assertNull(failure.cause)
+        downloader.hostThrottle = false
         assertThrows(ExtractionException::class.java) { api.get("/speakers", emptyMap(), downloader) }
         assertEquals(1, downloader.requests.size)
         clock = 60_000

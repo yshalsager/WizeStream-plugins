@@ -48,7 +48,10 @@ internal object FaqiehUrls {
         val params = query(uri)
         if (params.keys.any { it !in setOf("mode", "t") }) return null
         val video = when (params["mode"]) { null -> defaultVideo; "audio" -> false; "video" -> true; else -> return null }
-        val seconds = params["t"]?.let { it.toLongOrNull()?.takeIf { time -> time in 0..Int.MAX_VALUE.toLong() } ?: return null } ?: 0
+        val seconds = params["t"]?.let {
+            if (!Regex("[0-9]+(\\.[0-9]+)?").matches(it)) return null
+            it.toDoubleOrNull()?.takeIf { time -> time.isFinite() && time >= 0 && time <= Int.MAX_VALUE }?.toLong() ?: return null
+        } ?: 0L
         if (parts[0] != "media" && seconds != 0L) return null
         if (uri.fragment != null && (parts[0] !in setOf("speakers", "channels") || uri.fragment !in tabs)) return null
         Ref(parts[0], number, video, seconds)
