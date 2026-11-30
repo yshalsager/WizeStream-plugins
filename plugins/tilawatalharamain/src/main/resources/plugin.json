@@ -1,8 +1,8 @@
 {
   "pluginId": "io.github.yshalsager.wizestream.tilawatalharamain",
   "name": "Tilawat Al Haramain",
-  "versionCode": 1,
-  "versionName": "0.1.0",
+  "versionCode": 2,
+  "versionName": "0.1.1",
   "host": "wizestream",
   "apiVersion": "2.0",
   "icon": "icon.png",

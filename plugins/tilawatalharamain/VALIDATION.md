@@ -2,7 +2,7 @@
 
 ## Scope and resolved transport findings
 
-The module is registered as `:tilawatalharamain`, version `1 / 0.1.0`, with only implemented native extractors. The initial prototype stopped on the host redirect contract. Following explicit authorization for a provider-private standard HTTPS transport and disposable test keys/certificates, it now uses `TilawatHttpsTransport` for site pages/forms, not the host downloader. No host/SDK changes or new dependencies were made.
+The module is registered as `:tilawatalharamain`, version `2 / 0.1.1`, with only implemented native extractors. The initial prototype stopped on the host redirect contract. Following explicit authorization for a provider-private standard HTTPS transport and disposable test keys/certificates, it now uses `TilawatHttpsTransport` for site pages/forms, not the host downloader. No host/SDK changes or new dependencies were made.
 
 Verified against the clean read-only host checkout at `f219fa1880997de913b534dd59ba39a07d4c56e2`:
 
@@ -17,7 +17,17 @@ Streaming bodies are capped at 4,000,000 bytes; connect/read timeouts, an elapse
 
 Required `lase` cookie liveness/applicability is checked before every uncached data request; missing/deleted/expired cookies cause that mosque's bootstrap/selection to be renewed before the GET, avoiding silent default-Makkah data. XSRF alone is insufficient. 419 renewal remains bounded to one retry. Opaque/missing-host URLs reject safely; local Arabic suggestions/collection matching normalize variants without altering server search form text.
 
-## Commands and results
+## Version 2: Android domain-specific trust correction
+
+The owner reported version 1 failing before loading a Makkah kiosk on Samsung A52s / Android 14 (API 34), WizeStream `1.56.0-musicless.1`. The platform `RootTrustManager` rejected the wrapper's two-argument `checkServerTrusted`: domain-specific configurations require a hostname-aware check. Prior JVM/live-site tests did not exercise that Android policy.
+
+Version 2 uses the public Android `X509TrustManagerExtensions` API with the fixed site hostname, preserving real platform chain/domain policy before the existing mandatory leaf SAN check. Reflection targets only that public platform API, never private host classes. Two-argument validation remains only on non-Android JVMs. Android rejection is unwrapped and propagated, never retried through a weaker path; missing/unsupported reflection contracts fail closed. Redirect, proxy, cookie, body-limit and root policies are unchanged.
+
+`/tmp/wizestream-tilawat-v2-check.log` records `:tilawatalharamain:test :tilawatalharamain:liveTest check pluginPackages`: **33 offline tests** (26 provider + 7 transport), one production-transport live test, root check and D8 packages passed. Two new contract regressions simulate the Android public API using a trust manager that rejects the old two-argument path: fixed-host validation succeeds, domain-policy rejection is propagated with no fallback, unsupported API contracts fail closed, and CN-only certificates still fail the mandatory SAN check. This is JVM simulation of the Android API contract, not execution on Android.
+
+Version-2 package SHA-256: `2e610c122b098e4ee53232a5216fb830b1b93ac5e16e90415caa14d348deb467`. Version 1 and its signed test bundle remain preserved. Version 2 is an in-place test update (`2 / 0.1.1`) with the existing publisher; it is not publicly released and has not been device-retested. QuranicAudio and FAQieh package bytes remain unchanged.
+
+## Version 1 commands and results (historical)
 
 All real Gradle invocations ran serially as one heavy job at a time with:
 

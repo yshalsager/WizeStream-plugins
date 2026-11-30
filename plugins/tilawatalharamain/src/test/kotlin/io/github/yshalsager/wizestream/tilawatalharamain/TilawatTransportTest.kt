@@ -16,7 +16,9 @@ import java.net.SocketAddress
 import java.net.URI
 import java.net.URL
 import java.security.KeyStore
+import java.security.cert.CertificateException
 import java.security.cert.X509Certificate
+import javax.net.ssl.X509TrustManager
 import java.util.concurrent.TimeUnit
 import javax.net.ssl.HttpsURLConnection
 import javax.net.ssl.KeyManagerFactory
@@ -173,6 +175,52 @@ class TilawatTransportTest {
         val pem = javaClass.getResourceAsStream("/isrg-root-x1.crt")!!.use { it.readBytes() }
         assertEquals("22b557a27055b33606b6559f37703928d3e4ad79f110b407d04986e1843543d1",
             java.security.MessageDigest.getInstance("SHA-256").digest(pem).joinToString("") { "%02x".format(it) })
+    }
+    class DomainTrustManager(private val delegate: X509TrustManager) : X509TrustManager {
+        var hostname: String? = null
+        var rejected: CertificateException? = null
+        var plainCalls = 0
+        override fun getAcceptedIssuers() = delegate.acceptedIssuers
+        override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = delegate.checkClientTrusted(chain, authType)
+        override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
+            plainCalls++
+            throw CertificateException("Domain specific configurations require hostname aware checkServerTrusted")
+        }
+        fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, host: String): List<X509Certificate> {
+            hostname = host
+            rejected?.let { throw it }
+            delegate.checkServerTrusted(chain, authType)
+            return chain.toList()
+        }
+    }
+    /** Public Android API signature; no Android runtime or permissive trust replacement. */
+    class AndroidExtensionsFixture(private val manager: X509TrustManager) {
+        fun checkServerTrusted(chain: Array<X509Certificate>, authType: String, host: String): List<X509Certificate> =
+            (manager as DomainTrustManager).checkServerTrusted(chain, authType, host)
+    }
+    @Test fun `Android domain trust uses fixed hostname and never falls back after rejection`() {
+        val keys = certificate("dns:tilawatalharamain.com", "android-domain-policy")
+        val chain = arrayOf(keys.getCertificate("server") as X509Certificate)
+        val platform = DomainTrustManager(TilawatTls.trustManager(anchors(keys)))
+        val trust = TilawatTls.serverTrust(platform, AndroidExtensionsFixture::class.java)
+        trust.checkServerTrusted(chain, "RSA")
+        assertEquals(TilawatTls.HOST, platform.hostname)
+        assertEquals(0, platform.plainCalls)
+        assertArrayEquals(platform.acceptedIssuers, trust.acceptedIssuers)
+        val rejection = CertificateException("Domain-specific policy rejected this chain")
+        platform.rejected = rejection
+        assertSame(rejection, assertThrows(CertificateException::class.java) { trust.checkServerTrusted(chain, "RSA") })
+        assertEquals(0, platform.plainCalls)
+        assertThrows(ReflectiveOperationException::class.java) { TilawatTls.serverTrust(platform, Any::class.java) }
+        assertEquals(0, platform.plainCalls)
+    }
+    @Test fun `Android hostname-aware path still enforces mandatory leaf SAN`() {
+        val keys = certificate(null, "android-cn-only")
+        val platform = DomainTrustManager(TilawatTls.trustManager(anchors(keys)))
+        val trust = TilawatTls.serverTrust(platform, AndroidExtensionsFixture::class.java)
+        assertThrows(CertificateException::class.java) { trust.checkServerTrusted(arrayOf(keys.getCertificate("server") as X509Certificate), "RSA") }
+        assertEquals(TilawatTls.HOST, platform.hostname)
+        assertEquals(0, platform.plainCalls)
     }
     private class OwnedConnection(url: URL, private val input: InputStream, private val code: Int = 200, private val length: Long = -1) : HttpsURLConnection(url) {
         var disconnected = false

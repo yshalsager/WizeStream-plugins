@@ -1,6 +1,7 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 package io.github.yshalsager.wizestream.tilawatalharamain
 
+import java.lang.reflect.InvocationTargetException
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.cert.CertificateException
@@ -38,15 +39,28 @@ internal object TilawatTls {
         return trustManager(store)
     }
     fun sha256(certificate: X509Certificate): String = MessageDigest.getInstance("SHA-256").digest(certificate.encoded).joinToString("") { "%02x".format(it) }
-    fun context(delegate: X509TrustManager): SSLContext = SSLContext.getInstance("TLS").apply {
-        init(null, arrayOf(object : X509TrustManager {
+    private fun androidExtensions(): Class<*>? = try {
+        Class.forName("android.net.http.X509TrustManagerExtensions")
+    } catch (_: ClassNotFoundException) { null }
+    fun serverTrust(delegate: X509TrustManager, extensionsType: Class<*>? = androidExtensions()): X509TrustManager {
+        val extensions = extensionsType?.getConstructor(X509TrustManager::class.java)?.newInstance(delegate)
+        val check = extensionsType?.getMethod("checkServerTrusted", Array<X509Certificate>::class.java, String::class.java, String::class.java)
+        return object : X509TrustManager {
             override fun getAcceptedIssuers() = delegate.acceptedIssuers
             override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = delegate.checkClientTrusted(chain, authType)
             override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
-                delegate.checkServerTrusted(chain, authType)
+                // Android's domain-specific trust policy requires the hostname-aware public API.
+                if (check == null) delegate.checkServerTrusted(chain, authType) else try {
+                    check.invoke(extensions, chain, authType, HOST)
+                } catch (error: InvocationTargetException) {
+                    throw error.cause as? CertificateException ?: CertificateException("Android server trust check failed", error.cause)
+                }
                 // Identity must run during authentication: API-24/JVM URLConnection verifiers are not unconditional gates.
                 if (chain.isEmpty() || !exactApexSan(chain[0].subjectAlternativeNames)) throw CertificateException("Tilawat requires the exact apex DNS SAN")
             }
-        }), null)
+        }
+    }
+    fun context(delegate: X509TrustManager): SSLContext = SSLContext.getInstance("TLS").apply {
+        init(null, arrayOf(serverTrust(delegate)), null)
     }
 }
