@@ -1,8 +1,8 @@
 {
   "pluginId": "io.github.yshalsager.wizestream.tilawatalharamain",
   "name": "Tilawat Al Haramain",
-  "versionCode": 6,
-  "versionName": "0.1.5",
+  "versionCode": 7,
+  "versionName": "0.1.6",
   "host": "wizestream",
   "apiVersion": "2.0",
   "icon": "icon.png",
@@ -11,7 +11,7 @@
   "requiredCapabilities": ["profile-preferences"],
   "author": "yshalsager",
   "entryClass": "io.github.yshalsager.wizestream.tilawatalharamain.TilawatAlHaramainPlugin",
-  "description": "Public Haramain MP3 recordings and four Recent/Random feeds. Browse Makkah and Madinah: Quran/reciters, prayers, Taraweeh and miscellanies. Find all browse entries in MP3 Related, then follow and pin as Channel home tabs. Optional native YouTube; keep host auto-enqueue off for Play video.",
+  "description": "65 home-feed picker entries: four Recent/Random feeds and 61 verified Quran reciter/collection feeds for Makkah and Madinah. Add them as feed/kiosk tabs directly. Hierarchical city browsing remains available. Optional native YouTube; keep host auto-enqueue off for Play video.",
   "issueUrl": "https://github.com/yshalsager/WizeStream-plugins/issues",
   "settings": [
     {

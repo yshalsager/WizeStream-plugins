@@ -46,7 +46,13 @@ class TilawatLiveTest {
         }
         for (name in service.kioskList.availableKiosks) {
             val home = service.kioskList.getExtractorById(name, null).apply { fetchPage() }
-            assertEquals("Expected the site's five cards in $name", 5, home.initialPage.items.size)
+            val definition = TILAWAT_FEEDS.single { it.name == name }
+            if (definition.ref.type == "feed") assertEquals("Expected the site's five cards in $name", 5, home.initialPage.items.size)
+            else {
+                assertTrue("Verified collection has recordings: $name", home.initialPage.items.isNotEmpty())
+                assertTrue(home.initialPage.items.size <= 24)
+                assertTrue(home.initialPage.items.all { it.serviceId == service.serviceId && TilawatUrls.requireRef(it.url).let { r -> r.mosque == definition.ref.mosque && r.path.startsWith("/quran/") } })
+            }
         }
         val catalogs = TilawatUrls.mosques.mapIndexed { index, mosque ->
             val search = service.getSearchExtractor(service.searchQHFactory.fromQuery("الفاتحة", emptyList(), listOf(FilterItem(200 + index, mosque)))).apply { fetchPage() }

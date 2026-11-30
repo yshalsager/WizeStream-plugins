@@ -2,7 +2,7 @@
 
 ## Scope and resolved transport findings
 
-The module is registered as `:tilawatalharamain`, version `6 / 0.1.5`, with only implemented native extractors. The initial prototype stopped on the host redirect contract. Following explicit authorization for a provider-private standard HTTPS transport and disposable test keys/certificates, it now uses `TilawatHttpsTransport` for site pages/forms, not the host downloader. No host/SDK changes or new dependencies were made.
+The module is registered as `:tilawatalharamain`, version `7 / 0.1.6`, with only implemented native extractors. The initial prototype stopped on the host redirect contract. Following explicit authorization for a provider-private standard HTTPS transport and disposable test keys/certificates, it now uses `TilawatHttpsTransport` for site pages/forms, not the host downloader. No host/SDK changes or new dependencies were made.
 
 Verified against the clean read-only host checkout at `f219fa1880997de913b534dd59ba39a07d4c56e2`:
 
@@ -17,7 +17,17 @@ Streaming bodies are capped at 4,000,000 bytes; connect/read timeouts, an elapse
 
 Required `lase` cookie liveness/applicability is checked before every uncached data request; missing/deleted/expired cookies cause that mosque's bootstrap/selection to be renewed before the GET, avoiding silent default-Makkah data. XSRF alone is insufficient. 419 renewal remains bounded to one retry. Opaque/missing-host URLs reject safely; local Arabic suggestions/collection matching normalize variants without altering server search form text.
 
-## Version 6: native YouTube channel ownership at the explicit entry point
+## Version 7: actual main feed-picker entries
+
+The owner clarified that main entries should work like Shawared's recording feeds, not require the Follow/Channel browse-page workaround. Version 7 registers **65** native recording-only kiosks: the unchanged four Recent/Random feeds plus **61** verified Quran leaf collections, 34 Makkah and 27 Madinah. The public hierarchy was traversed once through the production private transport, with directory pagination, a 100-page-per-city bound and 250ms pacing. It visited 75 category pages; all 61 included leaves had actual direct recordings, and no mixed parent had direct recordings to omit. `/tmp/wizestream-tilawat-feed-inventory.json` holds public labels/paths/counts only; `/tmp/wizestream-tilawat-feed-inventory.log` records traversal, never session values. Production `TilawatFeeds.kt` stores only labels/real IDs, not counts or private data. Repeated reciters retain their distinct genuine collection/variant titles rather than being merged incorrectly.
+
+Picker construction is offline, using the same preset-registration pattern as Shawared. Selecting a collection feed fetches that one actual category and paginates its current stream rows; no per-card detail fanout, remote discovery crawl, invented IDs, directory cards or fabricated 114-track catalog. Strict `collection-feed` references accept only Quran category paths, and kiosk routing rejects paths/cities not in the snapshot. All previous feed URLs/IDs/default, browse pages, saved search section IDs, mode ownership, media and TLS behavior are retained. The snapshot is an explicit known limit: reviewed updates are needed when the website changes its collection inventory, preserving existing saved feed IDs.
+
+`/tmp/wizestream-tilawat-v7-check.log` records **44 offline tests** (37 provider + 7 transport), the expanded production live check, root check and D8 packages passing. Regressions cover all 65 picker entries with zero requests, unique labels and 34/27 counts, real SDK KioskInfo for Badr's stream feed, no metadata errors/fanout, captured modes and restored/foreign continuation behavior. The four original feed checks remain intact. The live test opens **all 65** feeds: each original still has five cards, every collection has real stream rows with the correct city/owner, followed by the existing browse/reciter/Top4Top/media checks. This is not Android home-picker or playback proof. Package SHA-256: `26508025d9a1f0ab09bbdf7ebb051a487338f6e35b7f47f485de74c3a7d5c5c3`.
+
+No new dependencies, host/SDK/settings modifications, device operations, data reset or public release. The other provider's in-progress main-worktree changes remain untouched. Existing external category-share and card-menu identity limits still apply; the new home feeds are explicit provider-owned recording kiosks.
+
+## Version 6: native YouTube channel ownership at the explicit entry point (historical)
 
 The owner reported a valid `https://www.youtube.com/channel/UCKhfVQD2rleusA3sn2S1zSw` being requested under Tilawat and rejected by its channel factory. Pinned-host inspection finds a matching path: `StreamDialogDefaultEntry.SHOW_CHANNEL_DETAILS` asks `SparseItemUtil.fetchUploaderUrlIfSparse` for a missing uploader URL, then opens it using the original StreamInfoItem service ID. The sparse helper returns only the native resolved URL, losing its YouTube owner context.
 

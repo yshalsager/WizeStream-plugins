@@ -73,18 +73,18 @@ class TilawatService internal constructor(id: Int, private val preferences: Plug
     }
     override fun getKioskList() = object : KioskList(this) {
         override fun getExtractorByUrl(url: String, nextPage: Page?, localization: Localization?): TilawatKioskExtractor {
-            val ref = TilawatUrls.ref(url)?.takeIf { it.kind == "feed" } ?: throw ParsingException("Invalid Tilawat feed URL")
-            val name = "${ref.path.removePrefix("/").replaceFirstChar { it.uppercase() }} — ${ref.mosque.replaceFirstChar { it.uppercase() }}"
-            return TilawatKioskExtractor(this@TilawatService, ListLinkHandler(url, ref.url, ref.url, emptyList(), emptyList()), name)
+            val ref = TilawatUrls.ref(url) ?: throw ParsingException("Invalid Tilawat feed URL")
+            val feed = TILAWAT_FEEDS.firstOrNull { it.matches(ref) } ?: throw ParsingException("Unknown Tilawat feed")
+            return TilawatKioskExtractor(this@TilawatService, ListLinkHandler(url, ref.url, ref.url, emptyList(), emptyList()), feed.name)
         }
     }.apply {
-        for (mosque in TilawatUrls.mosques) for (feed in listOf("recent", "random")) {
-            val name = "${feed.replaceFirstChar { it.uppercase() }} — ${mosque.replaceFirstChar { it.uppercase() }}"
+        for (feed in TILAWAT_FEEDS) {
+            val name = feed.name
             val factory = object : ListLinkHandlerFactory() {
-                override fun onAcceptUrl(url: String) = TilawatUrls.ref(url)?.let { it.type == "feed" && it.path == "/$feed" && it.mosque == mosque } == true
+                override fun onAcceptUrl(url: String) = feed.matches(TilawatUrls.ref(url))
                 override fun getId(url: String) = if (onAcceptUrl(url)) name else throw ParsingException("Invalid Tilawat feed")
                 override fun getUrl(id: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?) =
-                    if (id == name) TilawatUrls.Ref("/$feed", mosque, preferVideo, type = "feed").url else throw ParsingException("Invalid Tilawat feed ID")
+                    if (id == name) feed.ref.copy(video = preferVideo).url else throw ParsingException("Invalid Tilawat feed ID")
             }
             addKioskEntry({ _, url, _ -> TilawatKioskExtractor(this@TilawatService,
                 ListLinkHandler(url, url, url, emptyList(), emptyList()), name) }, factory, name)
