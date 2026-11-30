@@ -1,6 +1,6 @@
 # Tilawat Al Haramain — native provider, unpublished
 
-Plugin ID `io.github.yshalsager.wizestream.tilawatalharamain`, version `5 / 0.1.4`, entry `TilawatAlHaramainPlugin`. Registered in `settings.gradle.kts`. Requires WizeStream 1.56.0+ (host 1056000 / native API 2.0), Android 7/API 24+. No API key, browser, JavaScript runtime, or separate YouTube plugin is needed. See [`VALIDATION.md`](VALIDATION.md) for measured coverage, commands and remaining gaps. This is an unpublished test implementation, not a released package or device-playback approval.
+Plugin ID `io.github.yshalsager.wizestream.tilawatalharamain`, version `6 / 0.1.5`, entry `TilawatAlHaramainPlugin`. Registered in `settings.gradle.kts`. Requires WizeStream 1.56.0+ (host 1056000 / native API 2.0), Android 7/API 24+. No API key, browser, JavaScript runtime, or separate YouTube plugin is needed. See [`VALIDATION.md`](VALIDATION.md) for measured coverage, commands and remaining gaps. This is an unpublished test implementation, not a released package or device-playback approval.
 
 ## Clear main entries
 
@@ -22,6 +22,12 @@ Quran recording cards no longer attach a named reciter to the generic city root.
 **Subscription-menu limitation:** the host's recording-card long-press menu checks its raw uploader URL without resolving it. After following the canonical collection it can still offer Subscribe on an alias-bearing card. Use **Follow/Unfollow on the opened collection page**; canonical page subscription controls use the real URL. Fixing raw card-menu state would require host alias support or eager per-card metadata requests, neither included here.
 
 Where other sections supply a plain reciter name but no trustworthy reciter destination, the name stays visible without a misleading root link; their year/group breadcrumbs are not invented as reciter pages. Missing Quran collection metadata produces a clear unavailable error, not a city-root fallback. Old queue/playlist cards can retain their previously saved uploader URL: reload the feed/search/collection after installing this update. No uninstall/reset is needed.
+
+## YouTube channel navigation after handoff
+
+The host's sparse-author context-menu lookup can fetch a native YouTube uploader URL but keep the original Tilawat list-item service ID. Version 6 handles that explicit `getChannelExtractor(url)` entry point: a URL accepted by the native YouTube channel factory returns the **whole native YouTube channel extractor**, with YouTube's real owner ID. The normal Tilawat URL factories still reject YouTube URLs, so global provider matching is not broadened. Other Tilawat URLs follow their existing strict path. No YouTube streams/channel DTOs are copied under Tilawat ownership and no custom YouTube network client is introduced.
+
+The host builds ChannelInfo from the returned extractor and resets its channel-fragment service ID from that result before creating tabs/subscriptions. Follow-up navigation therefore belongs to native YouTube. This opens the actual YouTube uploader, not an invented Tilawat reciter identity. Recording-card subscription-state menus can still retain the original context; use Follow/Unfollow on the opened page. Native YouTube extraction/playback errors remain the host's responsibility; this compatibility path is fixture-tested without live YouTube requests, not device-verified.
 
 ## External sharing limitation
 
@@ -69,6 +75,6 @@ Known limits: website HTML/form changes can require a parser update; Collections
 
 ## Local artifacts and checks
 
-Unsigned output: `plugins/tilawatalharamain/build/plugin/tilawatalharamain-5.ppp`. Version 5 adds Top4Top-hosted MP3 compatibility, retaining version 4's reciter navigation, version 3's city entries and version 2's Android trust fix. The owner reported version 2 working; that is not an enumerated playback/pinning/restore receipt. Version 5 installs in place with the same publisher without uninstall or data reset, and still needs device retesting. External category-share routing remains a host limitation. The public repository catalog is unchanged. Delivered test bundles can carry a catalog signed with the existing publisher. Full buildSrc/native catalog tests sign only disposable fixtures in their temporary workspaces, never production keys.
+Unsigned output: `plugins/tilawatalharamain/build/plugin/tilawatalharamain-6.ppp`. Version 6 repairs native YouTube channel navigation from a retained Tilawat context, retaining the Top4Top, reciter, city-entry and Android trust fixes. The owner reported version 2 working; that is not an enumerated playback/pinning/restore receipt. Version 6 installs in place with the same publisher without uninstall or data reset and still needs device retesting. External category-share routing remains a host limitation. The public repository catalog is unchanged. Delivered test bundles can carry a catalog signed with the existing publisher. Full buildSrc/native catalog tests sign only disposable fixtures in their temporary workspaces, never production keys.
 
 Run serially with `JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2`, `ANDROID_HOME=/home/yshalsager/Android/Sdk`, `nice -n 10 gradle --max-workers=2` and suffixes `:tilawatalharamain:test`, opt-in `:tilawatalharamain:liveTest`, `check`, `-p buildSrc test`, `-p buildSrc repositoryBuildTest`, and `pluginPackages`. No host/SDK changes or device access are needed for these JVM/packaging checks.

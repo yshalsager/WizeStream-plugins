@@ -2,7 +2,7 @@
 
 ## Scope and resolved transport findings
 
-The module is registered as `:tilawatalharamain`, version `5 / 0.1.4`, with only implemented native extractors. The initial prototype stopped on the host redirect contract. Following explicit authorization for a provider-private standard HTTPS transport and disposable test keys/certificates, it now uses `TilawatHttpsTransport` for site pages/forms, not the host downloader. No host/SDK changes or new dependencies were made.
+The module is registered as `:tilawatalharamain`, version `6 / 0.1.5`, with only implemented native extractors. The initial prototype stopped on the host redirect contract. Following explicit authorization for a provider-private standard HTTPS transport and disposable test keys/certificates, it now uses `TilawatHttpsTransport` for site pages/forms, not the host downloader. No host/SDK changes or new dependencies were made.
 
 Verified against the clean read-only host checkout at `f219fa1880997de913b534dd59ba39a07d4c56e2`:
 
@@ -17,7 +17,17 @@ Streaming bodies are capped at 4,000,000 bytes; connect/read timeouts, an elapse
 
 Required `lase` cookie liveness/applicability is checked before every uncached data request; missing/deleted/expired cookies cause that mosque's bootstrap/selection to be renewed before the GET, avoiding silent default-Makkah data. XSRF alone is insufficient. 419 renewal remains bounded to one retry. Opaque/missing-host URLs reject safely; local Arabic suggestions/collection matching normalize variants without altering server search form text.
 
-## Version 5: Top4Top MP3 compatibility and share-routing boundary
+## Version 6: native YouTube channel ownership at the explicit entry point
+
+The owner reported a valid `https://www.youtube.com/channel/UCKhfVQD2rleusA3sn2S1zSw` being requested under Tilawat and rejected by its channel factory. Pinned-host inspection finds a matching path: `StreamDialogDefaultEntry.SHOW_CHANNEL_DETAILS` asks `SparseItemUtil.fetchUploaderUrlIfSparse` for a missing uploader URL, then opens it using the original StreamInfoItem service ID. The sparse helper returns only the native resolved URL, losing its YouTube owner context.
+
+A small `getChannelExtractor(String)` override checks only the native YouTube channel factory and delegates accepted channel URLs to the whole native YouTube extractor. Non-YouTube strings use the original superclass/strict Tilawat handlers. Tilawat's own URL factories remain unchanged and continue rejecting YouTube URLs; no global routing claims, raw-stream DTO copying, custom YouTube client, host or SDK change is made. SDK ChannelInfo takes the extractor's YouTube ID, and the pinned ChannelFragment updates its service ID from that result before tabs/subscription controls, avoiding a chain of plugin-owned YouTube wrappers.
+
+`/tmp/wizestream-tilawat-v6-check.log` records **41 offline tests** (34 provider + 7 transport), the existing production live-site check, root check and D8 packaging passing. New tests invoke the exact String entry point through StreamingService for the reported channel and a handle, check the actual native extractor class/service/serialized handler, require zero downloader calls, keep Tilawat's public channel matcher strict, preserve ordinary city navigation and reject foreign lookalikes/file/video URLs. No real YouTube channel extraction, Android context-menu flow or player execution was tested. Package SHA-256: `6ba1126383d516f65d6ffb226cefa5a1260215fa07af5eaf3dc2af3cefc35305`.
+
+The external category-share/PeerTube collision and recording-card subscription-state limitations remain documented, not claimed fixed. Use Follow/Unfollow on the opened canonical/native page. Previous test bundles and other-provider bytes are unchanged; no phone/data changes or public release occurred.
+
+## Version 5: Top4Top MP3 compatibility and share-routing boundary (historical)
 
 The owner reported `No supported public MP3 or YouTube source` for `/prayers/19164`. The page contains a valid `https://h.top4top.io/m_29160vxhm8.mp3` audio source, rejected by the former media allowlist. Version 5 permits only single-letter Top4Top upload shards `a`–`l` under the exact `top4top.io` domain, with the existing HTTPS/authority/port/MP3-path/audio-MIME checks. Site-form transport and its cookie/header boundaries are unchanged; media descriptors have no provider request headers. No TLS or host-policy relaxation is introduced.
 

@@ -6,6 +6,7 @@ import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.StreamingService
 import org.schabi.newpipe.extractor.comments.CommentsExtractor
+import org.schabi.newpipe.extractor.channel.ChannelExtractor
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.exceptions.ParsingException
@@ -38,6 +39,12 @@ class TilawatService internal constructor(id: Int, private val preferences: Plug
     override fun getChannelTabLHFactory() = TilawatTabHandler(this)
     override fun getSearchQHFactory(): SearchQueryHandlerFactory = searchHandler
     override fun getSearchExtractor(handler: SearchQueryHandler) = TilawatSearchExtractor(this, handler)
+    override fun getChannelExtractor(url: String): ChannelExtractor {
+        val youtube = NewPipe.getService("YouTube")
+        // Host sparse-author actions can return a YouTube URL with the original plugin service ID.
+        return if (youtube.channelLHFactory.acceptUrl(url)) youtube.getChannelExtractor(url)
+        else super.getChannelExtractor(url)
+    }
     override fun getChannelExtractor(handler: ListLinkHandler) = TilawatChannelExtractor(this, resolveReciter(handler, channelLHFactory))
     override fun getChannelTabExtractor(handler: ListLinkHandler) = TilawatTabExtractor(this, resolveReciter(handler, channelTabLHFactory))
     private fun resolveReciter(handler: ListLinkHandler, factory: ListLinkHandlerFactory): ListLinkHandler {

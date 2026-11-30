@@ -64,8 +64,8 @@ class TilawatTest {
         assertEquals(context.getPluginId(), manifest.getString("pluginId"))
         assertEquals(manifest.getString("name"), created.serviceInfo.name)
         assertEquals(54321, created.serviceId)
-        assertEquals(5, manifest.getInt("versionCode"))
-        assertEquals("0.1.4", manifest.getString("versionName"))
+        assertEquals(6, manifest.getInt("versionCode"))
+        assertEquals("0.1.5", manifest.getString("versionName"))
         assertEquals("2.0", manifest.getString("apiVersion"))
         assertEquals(1056000, manifest.getInt("minHostVersionCode"))
         assertEquals(24, manifest.getInt("minAndroidSdk"))
@@ -377,6 +377,31 @@ class TilawatTest {
         assertEquals(video.serviceId, handedOff.serviceId)
         assertTrue(handedOff.originalUrl.endsWith("t=15s"))
         assertTrue(downloader.requests.none { it.url().contains("youtube") })
+    }
+    @Test fun `host sparse-author channel calls hand off whole native YouTube extractors without claiming their URLs`() {
+        val youtube = NewPipe.getService("YouTube")
+        val urls = listOf("https://www.youtube.com/channel/UCKhfVQD2rleusA3sn2S1zSw", "https://www.youtube.com/@Haramayn")
+        for (url in urls) {
+            assertFalse(service.channelLHFactory.acceptUrl(url))
+            val opened = (service as org.schabi.newpipe.extractor.StreamingService).getChannelExtractor(url)
+            assertSame(youtube, opened.service)
+            assertEquals(youtube.serviceId, opened.serviceId)
+            assertEquals(youtube.getChannelExtractor(url).javaClass, opened.javaClass)
+            assertEquals(youtube.channelLHFactory.fromUrl(url).id, restored(opened.linkHandler).id)
+        }
+        assertTrue(downloader.requests.isEmpty())
+        val own = service.getChannelExtractor(TilawatUrls.Ref("/", "madinah", true).url).apply { fetchPage() }
+        assertSame(service, own.service)
+        assertEquals("تصفح المدينة", own.name)
+        assertTrue(TilawatUrls.requireRef(own.id).video)
+        assertTrue(downloader.requests.isEmpty())
+    }
+    @Test fun `misrouted channel compatibility never accepts foreign lookalikes or video URLs`() {
+        for (url in listOf("https://youtube.com.evil/channel/UCKhfVQD2rleusA3sn2S1zSw", "https://evil.invalid/channel/UCKhfVQD2rleusA3sn2S1zSw",
+            "file:///channel/UCKhfVQD2rleusA3sn2S1zSw", "https://www.youtube.com/watch?v=a88Q5oiRJkY")) {
+            assertThrows(ParsingException::class.java) { service.getChannelExtractor(url) }
+        }
+        assertTrue(downloader.requests.isEmpty())
     }
     @Test fun `video is a preference so audio only recordings remain playable and never invent a video card`() {
         preferences.putBoolean("prefer_video", true)
