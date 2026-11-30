@@ -1,0 +1,52 @@
+[tools]
+java = "openjdk-21.0.2"
+gradle = "9.5.1"
+
+[tasks.sdk]
+description = "Export the checksum-verified SDK from the pinned clean upstream checkout"
+run = "bash scripts/export-sdk.sh"
+
+[tasks.check]
+description = "Run offline provider and build-logic tests"
+run = ["gradle -p buildSrc --max-workers=2 test", "gradle check"]
+
+[tasks.test]
+description = "Run one provider's offline tests"
+usage = 'arg "<plugin>"'
+run = '''
+case "$usage_plugin" in ''|*[!a-z0-9-]*) echo "Invalid provider slug" >&2; exit 1;; esac
+gradle ":${usage_plugin}:test"
+'''
+
+[tasks.build]
+description = "Build one unsigned plugin package"
+usage = 'arg "<plugin>"'
+run = '''
+case "$usage_plugin" in ''|*[!a-z0-9-]*) echo "Invalid provider slug" >&2; exit 1;; esac
+gradle ":${usage_plugin}:pluginPackage"
+'''
+
+[tasks.build-all]
+description = "Build all unsigned plugin packages"
+run = "gradle pluginPackages"
+
+[tasks.test-live]
+description = "Run one provider's opt-in upstream checks"
+usage = 'arg "<plugin>"'
+run = '''
+case "$usage_plugin" in ''|*[!a-z0-9-]*) echo "Invalid provider slug" >&2; exit 1;; esac
+gradle ":${usage_plugin}:liveTest"
+'''
+
+[tasks.verify-repo]
+description = "Verify existing artifacts against the pinned publisher without rebuilding"
+run = "gradle verifyRepository"
+
+[tasks.generate-key]
+description = "Create a persistent publisher key pair (never overwrite existing keys)"
+run = "gradle generateSigningKey"
+
+[tasks.repo]
+description = "Sign plugins and assemble the combined repository"
+depends = ["check"]
+run = ["gradle repositoryIndex", "gradle verifyRepository"]

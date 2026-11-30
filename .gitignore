@@ -1,0 +1,9 @@
+.gradle/
+.kotlin/
+**/build/
+.keys/
+.sdk/
+*.pk8
+*.der
+local.properties
+mise.local.toml
