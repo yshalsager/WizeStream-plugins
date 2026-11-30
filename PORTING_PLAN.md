@@ -1,0 +1,217 @@
+# Grayjay → WizeStream porting plan
+
+## Decision
+
+Use **one Kotlin/JVM Gradle multi-project repository**, with **one independently installable WizeStream plugin per provider** and **one combined signed repository index**. Use **mise for pinned Java/Gradle versions and developer tasks**, with an exported SDK JAR. Normal development remains standalone and requires no app source checkout.
+
+Port the provider behavior, not the Grayjay runtime. Do not embed a JavaScript engine, copy generated Grayjay bundles, or make one giant service containing all providers.
+
+**First-slice status:** mise tooling, shared packaging/signing/catalog logic, the native QuranicAudio provider, offline tests, and an opt-in live check are implemented. See `README.md` for executable commands. The owner confirmed the latest five-feed, actual file-list playlist, and cache-only playback-metadata build on a phone. CI workflows (including cached SDK export from upstream v1.56.0 at `f219fa1880997de913b534dd59ba39a07d4c56e2`), signed-candidate staging, pinned SDK/publisher checks, and disposable upgrade catalogs are implemented; remote API-24/minified-host testing, update/profile receipts, owner GitHub configuration, and publication remain pending. See `RELEASE_CHECKLIST.md`.
+
+## Inspection baseline
+
+| Repository | Inspected revision | Findings |
+| --- | --- | --- |
+| `../WizeStream-Plugin-Template` | `9e9556c6ca9c53de2907bcb3c21fdb4dd2d880bc` | Standalone native API 2.0 Kotlin skeleton; packaging, D8, Ed25519 signing, and a single-plugin catalog are implemented. Website extraction is not. |
+| `../grayjay-plugins` | `ffd532d0764c278ee9180b3a42db4e9db6124971` | 25 registered providers; roughly 18,000 lines of provider JavaScript; shared HTTP/text/media/paging utilities; provider live tests. |
+| `../WizeStream` | `487ab6a2dbf4aaa4c795e1f09daedc6d28d14ffb` | Available host source, SDK exporter, plugin contract, and playback implementation. Some host features are explicitly unreleased. |
+| This repository | No commits/files before this plan | No existing build or application code to preserve. |
+
+Important inspected paths:
+
+- Template: `build.gradle.kts`, `gradle.properties`, `src/main/resources/plugin.json`, and `src/main/kotlin/org/example/wizestream/demo/{ExamplePlugin,ExampleService}.kt`.
+- Grayjay: `plugins/registry.json`, `src/plugins/*`, `src/lib/*`, provider configs, and `tests/live/*`.
+- Host: `docs/plugins.md`, `app/build.gradle.kts` (`pluginSdkJar`), extractor interfaces, `extractor/plugin/PluginSetting.java`, and `player/resolver/PluginPlaybackSources.kt`.
+
+## 1. Repository layout
+
+```text
+mise.toml
+mise.lock                         # resolved Java/Gradle versions and checksums
+settings.gradle.kts
+build.gradle.kts                  # aggregate validation/catalog tasks
+gradle.properties                 # host-compatible dependency/compiler pins
+buildSrc/
+  build.gradle.kts
+  src/main/kotlin/
+    wizestream-plugin.gradle.kts  # shared plugin build convention
+shared/src/main/kotlin/           # add only after a second provider needs it
+plugins/
+  quranicaudio/
+    build.gradle.kts              # applies the convention
+    src/main/kotlin/io/github/yshalsager/wizestream/quranicaudio/
+    src/main/resources/plugin.json
+    src/main/resources/icon.png   # bundled monochrome/transparent service icon
+    src/test/kotlin/
+    src/test/resources/fixtures/
+  mp3quran/
+  ...                            # other providers, added as implemented
+build/repo/                      # generated, ignored
+  index.json
+  quranicaudio-1.ppp
+  mp3quran-1.ppp
+.sdk/wizestream-plugin-api.jar   # ignored optional local SDK artifact
+.keys/                           # ignored publisher signing pair; backed up externally
+LICENSES/
+PORTING_PLAN.md
+README.md
+.github/workflows/
+```
+
+- Include only implemented provider modules in Gradle settings; do not create 25 published placeholder services.
+- Each module owns its manifest, entry class, service/extractors, tests, and independent version. The manifest is the authority for name, ID, version, and requirements; do not duplicate them in a second registry.
+- Use permanent IDs such as `io.github.yshalsager.wizestream.quranicaudio`. Convert hyphens in provider slugs to underscores in IDs/packages (`saleh_af`, `alquran_cloud`, `islamweb_audio`); preserve original slugs for directories and tasks.
+- The public no-argument entry implements `WizeStreamPlugin`; pass the host-assigned `serviceId` unchanged to `StreamingService`. Service name must match the manifest.
+- Compile genuinely shared Kotlin source into each plugin's own JAR/DEX. Do not introduce a separately installed common plugin or assume Gradle project dependencies are automatically included by the template's `jar` task.
+- Start with provider-local code. Extract small shared text, paging, HTTP, Quran, or item helpers only when actually reused. No universal provider framework.
+
+## 2. Build and packaging changes
+
+Adapt the template once into a Gradle convention plugin instead of copying its approximately 300-line build script into every module.
+
+Preserve its compatibility and security behavior:
+
+- JDK 21, Gradle **9.5.1** (managed by mise), and Kotlin **2.3.21**.
+- Android platform **`android-37.0`** for packaging. Build Tools **36.1.0** belong to the optional host SDK-export build, not ordinary plugin builds.
+- D8 compiler minimum **23** and `desugar_jdk_libs_configuration_nio` **2.1.5**; manifest installation minimum **24**. These are different requirements. First-slice packaging uses pinned build-only D8 **9.2.41**, because Build Tools 36.1.0's bundled D8 reports Kotlin 2.3 metadata errors.
+- SDK, Kotlin stdlib, nanojson, jsoup, commons-lang3, and annotations remain host-provided `compileOnly` dependencies, using the template's versions. JVM tests need the SDK and the libraries they execute on their test runtime classpath.
+- Deterministic archive ordering/timestamps, required manifest/DEX checks, icon checks, forbidden host-class namespace checks, and signature self-verification.
+- Ed25519 signs the raw 32-byte SHA-256 digest, not its hexadecimal text. Catalog public keys are raw 32-byte Base64 values, not DER files.
+
+Multi-project adjustments:
+
+1. Resolve SDK and signing paths against `rootProject`, not each module directory. Support external SDK/key paths through Gradle properties.
+2. Name packages using **`project.name`**, not the template's `rootProject.name`, so modules cannot overwrite one another.
+3. Keep `:<provider>:pluginPackage` as the unsigned archive task. Replace the template's single-plugin `repositoryIndex` with `:<provider>:repositoryEntry`, preserving its signing logic and copied compatibility metadata.
+4. Root `repositoryIndex` depends on every included module's signed entry/package, stages precisely those packages into `build/repo`, and writes one sorted `formatVersion: 1` catalog. Recreate the staging directory to exclude stale artifacts.
+5. Reject duplicate IDs/names/package filenames, manifest-entry mismatches, missing packages, and invalid digest/signature/key combinations before publishing. Add a small Gradle integration test for two modules and the aggregate index, including a stale-package case.
+6. Root `check` runs offline tests and manifest checks without signing keys. Publishing is a separate explicit task.
+
+Use one persistent publisher Ed25519 pair for this repository initially. Keep the template's explicit key-generation task and refusal to overwrite/incompletely replace a pair. Ordinary build, test, and CI tasks must never generate production keys. Grayjay's RSA script-signing identity is not reusable here.
+
+## 3. Mise workflow
+
+Proposed tool declaration:
+
+```toml
+[tools]
+java = "openjdk-21.0.2"
+gradle = "9.5.1"
+```
+
+Use the specified OpenJDK 21.0.2 distribution and Gradle 9.5.1; commit both mise lockfile entries. Normal tasks use mise's pinned standalone `gradle`. Build-logic tests use `-p buildSrc`. Only the explicit `sdk` export task uses the upstream wrapper from a clean checkout matching `SDK_COMMIT` (default `build/sdk-source`, optionally `WIZESTREAM_DIR`), verifies `SDK.sha256`, then installs the JAR into `.sdk/`. CI checks out that exact upstream commit only on an SDK cache miss; no hosted SDK URL is required. Keep Kotlin pinned in the build configuration. No Node, pnpm, JS bundler, or Android Gradle Plugin is needed for the plugin build itself. Exporting the host SDK still uses the host's Android build and its prerequisites.
+
+Use `ANDROID_HOME` or ignored `local.properties` for the Android SDK. Supply `PLUGIN_SDK_JAR` through the environment/ignored `mise.local.toml`, pass `-PpluginSdkJar`, or place the artifact at `.sdk/wizestream-plugin-api.jar`. Normal tasks must not resolve SDK paths through sibling source checkouts. `WIZESTREAM_DIR` is only for explicit SDK export and must identify a clean checkout matching the pin. SDK generation and the declared minimum host are both WizeStream 1.56.0. The rebuilt package needs minimum-host/API-24 device acceptance; the earlier phone smoke receipt remains historical evidence only. Keep `SDK_COMMIT` and `SDK.sha256` with release receipts.
+
+Implemented mise tasks:
+
+| Command | Purpose |
+| --- | --- |
+| `mise install java gradle` | Install the locked standalone Java and Gradle toolchain. |
+| `mise run sdk` | Optional: export the SDK using app source and copy it to `.sdk/wizestream-plugin-api.jar`; normal development can use an existing JAR instead. |
+| `mise run check` | Root Gradle `check`: deterministic tests and manifest validation. |
+| `mise run test -- quranicaudio` | Run one provider's offline JVM tests. |
+| `mise run build -- quranicaudio` | Build one unsigned `.ppp`. |
+| `mise run build-all` | Build all implemented providers, without private keys. |
+| `mise run test-live -- quranicaudio` | Opt-in upstream integration/media reachability tests. |
+| `mise run test-build` | Isolated two-module native Gradle packaging/signing/catalog integration. |
+| `mise run generate-key` | Explicit first-time publisher-key creation. |
+| `mise run repo` | Sign all included providers and assemble `build/repo/index.json` plus packages. |
+
+Keep mise tasks thin; Gradle owns build dependencies and catalog generation. Provider arguments must select an included module rather than becoming unchecked shell fragments. Normal tests/builds consume the exported SDK; they must not silently rebuild the entire Android app.
+
+The first slice exported the SDK successfully from the existing sibling host. Standalone development now consumes an external or ignored local SDK artifact instead of depending on that checkout. Machine-specific SDK locations remain outside committed configuration.
+
+## 4. Grayjay behavior → native extractor mapping
+
+| Grayjay surface | WizeStream implementation |
+| --- | --- |
+| `source.enable`, settings | Service construction plus profile-bound `context.getPreferences()`. |
+| `saveState`, JS globals/cache | Service-instance caches; persist only useful bounded catalog state through supported preferences. No process-global/profile-crossing cache. |
+| `getHome` | `KioskList` / provider kiosk extractor where the provider has a home feed. Archive.org remains search-first. |
+| Search, channel search, playlist search | `SearchExtractor` with stream/channel/playlist results and host filter objects; separate result modes where appropriate. |
+| Suggestions | `SuggestionExtractor`. |
+| `isContentDetailsUrl`, content details | Strict `LinkHandlerFactory` and `StreamExtractor`. |
+| Channel, contents, playlists | Channel link handlers, `ChannelExtractor`, and `ChannelTabExtractor`. |
+| Playlist details | Playlist link handler and `PlaylistExtractor`. |
+| JS pagers | `ListExtractor.InfoItemsPage` and serializable `Page` continuation data. |
+| Direct MP3/MP4 | `AudioStream` / `VideoStream`, correct media format and stream type. |
+| HLS/live | Host stream delivery/manifest APIs, live stream type, required request headers; verify actual playback. |
+| Chapters and subtitle sources | `StreamSegment` and `SubtitlesStream`, including timed Quran text. |
+| Related content | Stream extractor related-item results. |
+| Grayjay `http` | Host downloader, nanojson for JSON, jsoup for HTML; retain meaningful upstream headers and POST bodies. |
+
+Do not mechanically translate HTML regexes or Grayjay model wrappers. Reuse provider endpoint knowledge, identities, URL rules, catalog structure, and expected behavior, using native parsing and host types.
+
+For each provider, inventory its source, config settings/allowed domains, shared helper dependencies, and live tests before coding. The current Grayjay tests are behavioral references, not portable test code; JS constructor assertions and the Grayjay runtime harness must be replaced.
+
+### Gaps that need explicit handling
+
+1. **Dropdown settings:** The inspected host supports only string and Boolean settings. Preserve choices using validated string values with documented options/defaults (for example language `ar`, home mode `radios`) or native content filters/kiosks. Do not silently discard existing choices or publish unsupported `Dropdown` declarations. A host dropdown feature would be a separate change.
+2. **Nested YouTube/Mixlr content:** Nine providers construct Grayjay nested-media objects. There is no direct equivalent in the inspected plugin contract. Prototype cross-service results using the destination service identity and public extractor APIs, and test feeds, playlists, direct provider links, and playback. For Mixlr, resolve playable streams through a small reused resolver if necessary; installing one plugin must not silently require another plugin. Do not claim video/live parity or silently drop content until this is resolved. Any required host change is a separately approved blocker.
+3. **Channel-local search/peek:** Do not assume Grayjay's dedicated methods have matching host UI hooks. Preserve normal channel tabs/subscription behavior, expose supported filters/search modes, and document any remaining UI gap per provider.
+4. **Synthetic URLs:** Existing sources use URLs such as `quranicaudio://surah/1/112` and `mp3quran://track/...`. Preserve useful stable identities and direct-media/public URL recognition, but verify synthetic schemes in host history, playlists, serialization, and sharing. URL acceptance must be local and strict, not perform catalog network requests.
+5. **Quran granularity:** MP3Quran, Quran.com, and QuranicAudio are full-surah streams. EveryAyah and AlQuran.cloud are ayah streams grouped into surah playlists. Do not concatenate or pretend to offer continuous-surah files.
+6. **Subtitles:** Prove that generated timed text works through the host subtitle API; do not assume Grayjay subtitle callbacks/data URLs can be copied unchanged. Fetch Quran text lazily. Preserve ayah chapter labels as an independent navigation surface.
+7. **Host baseline:** Native API `2.0` alone does not guarantee every current SDK method exists in the released host. Choose and pin the supported upstream/fork baseline, export its SDK, and set honest `minHostVersionCode` values. The template's `1052000` is a starting point, not evidence of compatibility with all APIs in the inspected checkout.
+
+## 5. Port order: all 25 providers
+
+Order is based on inspected source complexity and playback risks, not a claim that upstream sites are currently healthy. Complete and test each plugin before adding it to the published catalog.
+
+| Wave | Providers | Focus |
+| --- | --- | --- |
+| 1 — vertical slice | `quranicaudio` | Small JSON catalog; direct MP3; reciter channels; upstream-accurate full/partial surah playlists; section feeds, search, suggestions, pagination, stable URLs. Establish the full build/install/update path. |
+| 2 — Quran providers | `mp3quran`, `qurancom`, `everyayah`, `alquran-cloud` | Shared Quran naming/search; moshaf/edition distinctions; full-surah versus ayah behavior; language settings; MP3Quran radio/TV/tafsir/video modes and timed chapters/subtitles. MP3Quran is not a trivial MP3-only port. |
+| 3 — direct-audio/API and website providers | `drosuae`, `alfiqh`, `binothaimeen`, `islamhouse`, `saleh-af`, `drosq8`, `shkhudheir`, `alukah`, `islamweb-audio` | API pagination, POST search, HTML parsing, series/playlists, URL validation, and audio attachments. IslamHouse's existing embedded API credential needs usage/redistribution review before publication; do not treat it as a protected secret in shipped code. |
+| 4 — mixed/live and cross-service providers | `mixlr`, `archiveorg`, `albadr`, `tvquran` | Live/offline handling; Archive file formats, direct file hosts and item playlists; establish Mixlr and YouTube handoff behavior. Archive stays without a fabricated home feed. |
+| 5 — remaining mixed-content providers | `midad`, `binbaz`, `tilawatalharamain`, `jeman`, `alqasim`, `baheth`, `sunnahwadeha` | Inertia/embedded page data, scholar/collection navigation, transcript/timestamp search, and nested YouTube/live content. |
+
+Prototype the nested-content gap during the first vertical slice, rather than discovering a host blocker only in wave 4. Later waves can proceed independently once shared packaging and API assumptions are proven.
+
+### Additional provider backlog
+
+- **FAQieh** — API reference: https://faqieh.com/api. Add as a future native provider, separately from the 25 Grayjay ports. Inspect its API contract, authentication, pagination, media formats, and usage terms before implementation; no API investigation or implementation has started.
+
+## 6. Testing and acceptance
+
+### Offline checks on every change
+
+- Small Kotlin/JUnit tests using captured minimal JSON/HTML fixtures and a fake host downloader; no default dependency on live sites.
+- URL acceptance/rejection and ID round trips, including unrelated hosts, malformed IDs, surah/ayah bounds, encoded paths, and overlapping stream/channel/playlist routes.
+- Provider parsing, Arabic search normalization, empty/missing data, upstream HTTP/parse failures, supported settings/defaults, and page continuation without repeated or skipped items. Do not materialize entire ayah catalogs for a first page.
+- Search, channels, playlists, stream formats/types, related items, and profile-local settings/cache behavior for the features actually implemented.
+- Aggregate catalog/signature tests, two-provider filename/identity isolation, absence of host classes, and no keys inside artifacts.
+
+Use existing Grayjay live tests as acceptance checklists, including their known limitations. A reachable media URL or a successfully constructed extractor is not proof that Android playback works.
+
+### Opt-in live checks per provider
+
+Exercise catalog/home where present, representative search/filter results, next page, channel, playlist, details, and a small ranged media fetch. Check HLS manifests without downloading whole streams; distinguish upstream failures from deterministic parser regressions.
+
+### Android release gate
+
+On Android API 24 and a minified release of the chosen host baseline:
+
+1. Install two plugins from the generated signed catalog; restart and confirm both service identities/icons.
+2. Browse/search, open public and synthetic URLs, follow channels/series, play audio/video/live where advertised, seek, use background playback, and advance playlists.
+3. Verify chapters/subtitles and external-provider handoff where implemented.
+4. Switch profiles and confirm preference isolation; restart/reopen saved history and playlist entries.
+5. Update one plugin with the same key/ID and higher version code; verify the other plugin and saved content are unchanged. Confirm a wrong-key update is rejected.
+
+Do not publish a provider with advertised but stubbed extractors. Document a deliberate parity gap before shipping it; do not silently remove existing provider functionality from the target scope.
+
+## 7. Publication, versions, and licenses
+
+- PR CI: install tools through mise, obtain/build the pinned SDK, run offline checks, and build unsigned packages. Never expose production signing keys to PR jobs.
+- Release CI: build from the tagged source, restore the backed-up publisher pair from protected secrets, generate/verify all entries, and publish the exact tested `.ppp` files plus their combined `index.json` together as HTTPS release assets. No post-sign package mutation.
+- Keep the index and packages in the same release directory so relative `package` URLs resolve. A stable `releases/latest/download/index.json` link is usable only when every release contains its complete catalog and all referenced packages, including unchanged providers.
+- Version providers independently. Shared-source changes require version bumps for every published provider whose package changes. Never republish different bytes under an already published plugin version.
+- Do not commit build outputs/private keys. Keep source, fixtures, lockfiles, public installation instructions, and release/source attribution in Git.
+- **License difference:** Grayjay source has an **AGPL-3.0** license file; the template/host carry **GPL-3.0-or-later** notices. Preserve both sets of attribution and applicable license texts; do not simply relabel translated Grayjay code as GPL-only. Choose accurate notices for derived/new files and document the GPL/AGPL combination and corresponding-source obligations before distributing binaries. Check icon/dependency licenses too.
+
+## First implementation milestone
+
+Implemented: mise toolchain/tasks, shared Gradle packaging/signing/catalog convention, **QuranicAudio** with fixture tests, and README build/install instructions. Signing/catalog unit tests combine two temporary ZIP fixture packages; the opt-in build integration test also packages and signs two native Gradle modules in isolation. There is no published fake provider. The SDK export, offline checks, live catalog/media check, and unsigned native package build have run successfully.
+
+Still required for this slice's release gate: actual Android API-24/minified-host installation, profile/saved-state and update tests against the exact signed artifact. The owner confirmed the latest phone smoke test; automated CI/candidate preparation and disposable update packages are now implemented, but GitHub setup and device acceptance receipts are pending. A second real provider and native cross-service prototype remain later work. Add MP3Quran next and extract only the code it actually shares. Nested-provider behavior and license/credential publication requirements for later providers remain unresolved.

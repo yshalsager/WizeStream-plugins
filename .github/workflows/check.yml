@@ -1,0 +1,47 @@
+name: Check plugins
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: check-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - name: Offline checks
+        run: nice -n 10 mise run check
+      - name: Native two-module packaging and signing integration
+        run: nice -n 10 mise run test-build
+      - name: Build unsigned providers and disposable upgrade cases
+        run: |
+          nice -n 10 mise run build-all
+          nice -n 10 mise run prepare-upgrade-test
+      - name: Upload unsigned packages and disposable QA catalogs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: unsigned-plugins-and-disposable-upgrade-tests
+          path: |
+            plugins/*/build/plugin/*.ppp
+            build/qa/upgrade/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: test-reports
+          path: |
+            buildSrc/build/reports/tests/
+            plugins/*/build/reports/tests/
+          if-no-files-found: ignore
+          retention-days: 14

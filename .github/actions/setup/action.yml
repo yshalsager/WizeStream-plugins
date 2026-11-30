@@ -1,0 +1,44 @@
+name: Set up standalone plugin build
+description: Install pinned tools and build/cache the SDK from the pinned upstream commit
+runs:
+  using: composite
+  steps:
+    - uses: jdx/mise-action@5228313ee0372e111a38da051671ca30fc5a96db # v3
+    - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+      with:
+        packages: platform-tools platforms;android-37.0
+    - name: Validate SDK export guards
+      shell: bash
+      run: python3 scripts/test-export-sdk.py
+    - name: Read pinned upstream commit
+      id: upstream
+      shell: bash
+      run: |
+        read -r commit < SDK_COMMIT
+        [[ "$commit" =~ ^[a-f0-9]{40}$ ]] || { echo 'Invalid SDK_COMMIT'; exit 1; }
+        echo "commit=$commit" >> "$GITHUB_OUTPUT"
+    - name: Restore checksum-pinned SDK cache
+      id: sdk-cache
+      uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5
+      with:
+        path: .sdk/wizestream-plugin-api.jar
+        key: wizestream-sdk-${{ runner.os }}-${{ hashFiles('SDK_COMMIT', 'SDK.sha256', 'mise.lock', 'mise.toml', 'scripts/export-sdk.sh') }}
+    - name: Check out exact upstream SDK source on cache miss
+      if: steps.sdk-cache.outputs.cache-hit != 'true'
+      uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      with:
+        repository: wizdom13/WizeStream
+        ref: ${{ steps.upstream.outputs.commit }}
+        path: build/sdk-source
+        persist-credentials: false
+    - name: Install upstream SDK-export prerequisites on cache miss
+      if: steps.sdk-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.1.0"'
+    - name: Export SDK from the pinned clean source on cache miss
+      if: steps.sdk-cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: mise run sdk
+    - name: Verify SDK bytes on both cache hits and misses
+      shell: bash
+      run: sha256sum --check SDK.sha256
