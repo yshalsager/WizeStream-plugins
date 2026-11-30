@@ -21,6 +21,7 @@ import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.plugin.WizeStreamPlugin
 import org.schabi.newpipe.extractor.plugin.WizeStreamPluginContext
 import org.schabi.newpipe.extractor.search.filter.FilterItem
+import org.schabi.newpipe.extractor.stream.StreamInfo
 import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import org.schabi.newpipe.extractor.stream.StreamType
 
@@ -51,7 +52,7 @@ class FaqiehTest {
         val created = entry.createService(54321, context)
         assertEquals(54321, created.serviceId)
         assertEquals(manifest.getString("name"), created.serviceInfo.name)
-        assertEquals(1, manifest.getInt("versionCode"))
+        assertEquals(2, manifest.getInt("versionCode"))
         assertEquals("boolean", manifest.getArray("settings").getObject(0).getString("type"))
         val icon = ImageIO.read(javaClass.getResource("/icon.png"))
         assertEquals(256, icon.width)
@@ -79,16 +80,19 @@ class FaqiehTest {
         assertEquals(0, downloader.requests.size)
     }
 
-    @Test fun `feed modes keep native audio and use built in YouTube without metadata fanout`() {
+    @Test fun `feeds keep cached audio native and label uncached YouTube Listen handoff without fanout`() {
         val audio = service.kioskList.defaultKioskExtractor.apply { fetchPage() }.initialPage
         assertEquals(3, audio.items.size)
         assertEquals(service.serviceId, audio.items[0].serviceId)
         assertEquals(StreamType.AUDIO_STREAM, (audio.items[0] as StreamInfoItem).streamType)
         assertEquals(NewPipe.getService("YouTube").serviceId, audio.items[1].serviceId)
+        assertEquals(StreamType.VIDEO_STREAM, (audio.items[1] as StreamInfoItem).streamType)
+        assertTrue(audio.items[1].name.endsWith("[YouTube: use Listen]"))
         assertTrue(audio.items[2].name.contains("unavailable"))
         val video = service.kioskList.getExtractorById("Video", null).apply { fetchPage() }.initialPage
         assertEquals(NewPipe.getService("YouTube").serviceId, video.items[0].serviceId)
         assertTrue(video.items[0].url.startsWith("https://www.youtube.com/watch?v="))
+        assertEquals(StreamType.VIDEO_STREAM, (video.items[0] as StreamInfoItem).streamType)
         assertTrue((video.items[0] as StreamInfoItem).uploaderUrl.startsWith("https://www.youtube.com/channel/"))
         assertEquals(1, downloader.requests.size)
     }
@@ -208,7 +212,7 @@ class FaqiehTest {
         assertEquals(42L, FaqiehUrls.ref("https://faqieh.com/ar/media/1?t=42.75")!!.seconds)
     }
 
-    @Test fun `cold uncached URLs and video preference return the owning YouTube extractor`() {
+    @Test fun `cold uncached URLs and video preference return the native owning YouTube extractor`() {
         val extractor = service.getStreamExtractor("https://faqieh.com/ar/media/2?t=15")
         assertEquals(NewPipe.getService("YouTube").serviceId, extractor.serviceId)
         assertTrue(extractor.originalUrl.contains("t=15s"))
@@ -218,13 +222,15 @@ class FaqiehTest {
         assertEquals(2, downloader.requests.size)
     }
 
-    @Test fun `unavailable records fail clearly and video only falls back to labelled audio`() {
+    @Test fun `unavailable video never substitutes cached audio`() {
         assertThrows(ContentNotAvailableException::class.java) { service.getStreamExtractor("faqieh://media/3") }
         downloader.row(1)["source_available"] = false
         val item = service.mediaItem(downloader.row(1), true)
         assertEquals(service.serviceId, item.serviceId)
-        assertEquals(StreamType.AUDIO_STREAM, item.streamType)
-        assertTrue(item.name.endsWith("[audio only]"))
+        assertEquals(StreamType.VIDEO_STREAM, item.streamType)
+        assertTrue(item.name.endsWith("[unavailable]"))
+        assertThrows(ContentNotAvailableException::class.java) { service.getStreamExtractor(item.url) }
+        assertEquals(StreamType.AUDIO_STREAM, service.getStreamExtractor("faqieh://media/1?mode=audio").apply { fetchPage() }.streamType)
     }
 
     @Test fun `untrusted media image source and transcript URLs are not followed`() {
@@ -244,7 +250,10 @@ class FaqiehTest {
         service.kioskList.defaultKioskExtractor.fetchPage()
         val extractor = service.getStreamExtractor("faqieh://media/1").apply { fetchPage() }
         val before = downloader.requests.size
-        assertEquals(2, extractor.relatedItems!!.items.size)
+        val related = extractor.relatedItems!!.items
+        assertEquals(3, related.size)
+        assertTrue(related.first().name.startsWith("Play video — "))
+        assertEquals(NewPipe.getService("YouTube").serviceId, related.first().serviceId)
         assertEquals(before, downloader.requests.size)
     }
 
@@ -329,5 +338,67 @@ class FaqiehTest {
         assertTrue(restored.url.endsWith("t=42s"))
         assertEquals(restored.serviceId, NewPipe.getService(restored.serviceId).getStreamExtractor(restored.url).serviceId)
         assertTrue(downloader.requests.isEmpty())
+    }
+
+    @Test fun `cached audio retains multiple FAQieh language tracks in StreamInfo`() {
+        downloader.row(1).getArray("transcripts").add(json("language" to "en", "segments_count" to 8))
+        val info = StreamInfo.getInfo(service.getStreamExtractor("faqieh://media/1?mode=audio&t=42"))
+        assertEquals(service.serviceId, info.serviceId)
+        assertEquals(StreamType.AUDIO_STREAM, info.streamType)
+        assertEquals(setOf("ar", "en"), info.subtitles.map { it.languageTag }.toSet())
+        assertTrue(info.subtitles.all { it.content.startsWith("${FaqiehUrls.API}/media/1/transcripts/") })
+        assertEquals(42L, info.startPosition)
+        assertTrue(info.videoStreams.isEmpty())
+        assertTrue(info.videoOnlyStreams.isEmpty())
+    }
+
+    @Test fun `Play video shortcut retains timestamp and native ownership without extra requests`() {
+        val audio = service.getStreamExtractor("faqieh://media/1?mode=audio&t=42").apply { fetchPage() }
+        val before = downloader.requests.size
+        val shortcut = audio.relatedItems!!.items.single() as StreamInfoItem
+        assertTrue(shortcut.name.startsWith("Play video — "))
+        assertEquals(NewPipe.getService("YouTube").serviceId, shortcut.serviceId)
+        assertEquals(StreamType.VIDEO_STREAM, shortcut.streamType)
+        assertTrue(shortcut.url.endsWith("t=42s"))
+        assertTrue(shortcut.uploaderUrl.startsWith("https://www.youtube.com/channel/"))
+        assertEquals(shortcut.serviceId, NewPipe.getService(shortcut.serviceId).getStreamExtractor(shortcut.url).serviceId)
+        assertEquals(before, downloader.requests.size)
+    }
+
+    @Test fun `cached only and unavailable sources do not invent Play video shortcuts`() {
+        downloader.row(1)["source_available"] = false
+        val unavailable = service.getStreamExtractor("faqieh://media/1").apply { fetchPage() }
+        assertTrue(unavailable.relatedItems!!.items.isEmpty())
+        downloader.row(1)["source_available"] = true
+        downloader.row(1)["source_url"] = "https://evil.invalid/watch?v=Q6Z2-dDd4-g"
+        val unsupported = service.getStreamExtractor("faqieh://media/1").apply { fetchPage() }
+        assertTrue(unsupported.relatedItems!!.items.isEmpty())
+    }
+
+    @Test fun `six home entries expose paginated topic searches using server keywords`() {
+        assertEquals(setOf("Audio", "Video", "Tafsir", "Hadith", "Fiqh", "Seerah"), service.kioskList.availableKiosks)
+        for ((name, query) in service.topicQueries) {
+            val factory = service.kioskList.getListLinkHandlerFactoryByType(name)
+            assertEquals(name, factory.fromUrl(factory.fromId(name).url).id)
+            val feed = service.kioskList.getExtractorById(name, null).apply { fetchPage() }
+            assertEquals("faqieh://home/${name.lowercase()}", feed.url)
+            assertEquals(service.serviceId, feed.initialPage.items.first().serviceId)
+            assertEquals(query, FaqiehUrls.query(FaqiehUrls.uri(downloader.requests.last())!!)["q"])
+            assertEquals(1, feed.getPage(feed.initialPage.nextPage).items.size)
+            val before = downloader.requests.size
+            assertThrows(ParsingException::class.java) { feed.getPage(Page("${feed.url}#page=101")) }
+            assertEquals(before, downloader.requests.size)
+        }
+        assertEquals(8, downloader.requests.size)
+    }
+
+    @Test fun `topic mode is captured while explicit Audio and Video ignore the default preference`() {
+        val captured = service.kioskList.getExtractorById("Tafsir", null).apply { fetchPage() }
+        preferences.putBoolean("prefer_video", true)
+        assertEquals(service.serviceId, captured.getPage(captured.initialPage.nextPage).items.single().serviceId)
+        val video = service.kioskList.getExtractorById("Tafsir", null).apply { fetchPage() }
+        assertEquals(NewPipe.getService("YouTube").serviceId, video.initialPage.items.first().serviceId)
+        val audio = service.kioskList.defaultKioskExtractor.apply { fetchPage() }
+        assertEquals(service.serviceId, audio.initialPage.items.first().serviceId)
     }
 }

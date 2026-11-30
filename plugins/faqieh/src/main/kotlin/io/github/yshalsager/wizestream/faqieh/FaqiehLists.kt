@@ -4,8 +4,8 @@ package io.github.yshalsager.wizestream.faqieh
 import com.grack.nanojson.JsonObject
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.ListExtractor.InfoItemsPage
-import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.Page
+import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.channel.ChannelExtractor
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.channel.ChannelTabExtractor
@@ -32,16 +32,17 @@ internal fun FaqiehService.mediaItem(row: JsonObject, video: Boolean, seconds: L
     val cached = FaqiehUrls.file(row.getString("audio_url", null))
     val youtube = if (row.getBoolean("source_available", true)) FaqiehUrls.youtube(row.getString("source_url", null), seconds) else null
     val external = youtube != null && (video || cached == null)
-    val owner = if (external) NewPipe.getService("YouTube").serviceId else serviceId
-    return StreamInfoItem(owner, if (external) youtube else FaqiehUrls.Ref("media", id, video, seconds).url,
-        row.label() + when { cached == null && youtube == null -> " [unavailable]"; video && !external -> " [audio only]"; else -> "" },
-        if (external) StreamType.VIDEO_STREAM else StreamType.AUDIO_STREAM).apply {
+    val available = if (video) youtube != null else cached != null || youtube != null
+    return StreamInfoItem(if (external) NewPipe.getService("YouTube").serviceId else serviceId,
+        if (external) youtube else FaqiehUrls.Ref("media", id, video, seconds).url,
+        row.label() + when { !available -> " [unavailable]"; external && !video -> " [YouTube: use Listen]"; else -> "" },
+        if (video || external) StreamType.VIDEO_STREAM else StreamType.AUDIO_STREAM).apply {
         duration = (row["duration"] as? Number)?.toLong()?.takeIf { it >= 0 } ?: -1L
         uploaderName = ownerName(row)
         if (external) {
             val youtubeId = NewPipe.getService("YouTube").streamLHFactory.getId(youtube)
             thumbnailUrl = "https://i.ytimg.com/vi/$youtubeId/hqdefault.jpg"
-            // A YouTube item must never carry a Faqieh channel URL under YouTube's service ID.
+            // Foreign items must carry channel links belonging to their owning service.
             uploaderUrl = row.rows("channels").firstNotNullOfOrNull {
                 val url = it.getString("source_url", "")
                 val uri = FaqiehUrls.uri(url)
@@ -130,9 +131,13 @@ class FaqiehSearchExtractor(private val provider: FaqiehService, handler: Search
 
 class FaqiehKioskExtractor(private val provider: FaqiehService, handler: ListLinkHandler, kiosk: String) : KioskExtractor<StreamInfoItem>(provider, handler, kiosk) {
     private var initial: InfoItemsPage<StreamInfoItem> = InfoItemsPage.emptyPage()
+    private val video = when (kiosk) { "Audio" -> false; "Video" -> true; else -> provider.preferVideo }
+    private val query = provider.topicQueries[kiosk]
     override fun getName() = id
     override fun onFetchPage(downloader: Downloader) { initial = load(null, downloader) }
-    private fun load(page: Page?, downloader: Downloader) = provider.collection("/media", emptyMap(), downloader, url, page) { provider.mediaItem(it, id == "Video") }
+    private fun load(page: Page?, downloader: Downloader) = provider.collection("/media", query?.let { mapOf("q" to it) }.orEmpty(), downloader, url, page) {
+        provider.mediaItem(it, video)
+    }
     override fun getInitialPage(): InfoItemsPage<StreamInfoItem> { assertPageFetched(); return initial }
     override fun getPage(page: Page): InfoItemsPage<StreamInfoItem> { fetchPage(); return load(page, downloader) }
 }

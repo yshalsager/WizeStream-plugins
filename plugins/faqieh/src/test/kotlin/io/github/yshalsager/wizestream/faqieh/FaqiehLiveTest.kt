@@ -35,6 +35,11 @@ class FaqiehLiveTest {
         assertTrue(home.getPage(home.initialPage.nextPage).items.isNotEmpty())
         val video = service.kioskList.getExtractorById("Video", null).apply { fetchPage() }
         assertTrue(video.initialPage.items.any { it.serviceId == NewPipe.getService("YouTube").serviceId })
+        for (name in service.topicQueries.keys) {
+            val topic = service.kioskList.getExtractorById(name, null).apply { fetchPage() }
+            assertTrue("Expected $name topic results", topic.initialPage.items.isNotEmpty())
+            assertNotNull(topic.initialPage.nextPage)
+        }
         for (mode in 0..6) {
             val query = if (mode in 2..3) "" else "الصلاة"
             val search = service.getSearchExtractor(service.searchQHFactory.fromQuery(query, listOf(FilterItem(mode, "test")), emptyList())).apply { fetchPage() }
@@ -44,6 +49,9 @@ class FaqiehLiveTest {
         val audio = service.getStreamExtractor("https://faqieh.com/ar/media/493213?t=1").apply { fetchPage() }
         assertEquals(service.serviceId, audio.serviceId)
         assertEquals(1L, audio.timeStamp)
+        val shortcut = audio.relatedItems!!.items.first { it.name.startsWith("Play video — ") }
+        assertEquals(NewPipe.getService("YouTube").serviceId, shortcut.serviceId)
+        assertTrue(shortcut.url.endsWith("t=1s"))
         val speaker = service.getChannelExtractor(audio.uploaderUrl).apply { fetchPage() }
         assertTrue(speaker.initialPage.items.isNotEmpty())
         val playlists = service.getChannelTabExtractor(speaker.tabs.last()).apply { fetchPage() }

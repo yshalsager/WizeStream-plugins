@@ -19,17 +19,16 @@ class FaqiehStreamExtractor(private val provider: FaqiehService, handler: LinkHa
     override fun onFetchPage(downloader: Downloader) {
         if (FaqiehUrls.file(row.getString("audio_url", null)) == null) throw ContentNotAvailableException("Faqieh cached audio is unavailable")
     }
-    override fun getName() = row.label() + if (ref.video) " [audio only]" else ""
+    override fun getName() = row.label()
     override fun getUploaderName() = ownerName(row)
-    override fun getUploaderUrl() = ownerRef(row, ref.video)?.url ?: ""
+    override fun getUploaderUrl() = ownerRef(row, false)?.url ?: ""
     override fun getThumbnailUrl() = row.image("thumbnail_urls")
     override fun getDescription() = Description(row.getString("description", ""), Description.PLAIN_TEXT)
     override fun getTextualUploadDate(): String? = row.getString("published_at", null)
     override fun getStreamType() = StreamType.AUDIO_STREAM
     override fun getLength() = (row["duration"] as? Number)?.toLong()?.takeIf { it >= 0 } ?: -1L
     override fun getTimeStamp() = ref.seconds
-    override fun getOriginalUrl() = "${FaqiehUrls.BASE}/ar/media/${ref.number}?mode=${if (ref.video) "video" else "audio"}" +
-        if (ref.seconds > 0) "&t=${ref.seconds}" else ""
+    override fun getOriginalUrl() = "${FaqiehUrls.BASE}/ar/media/${ref.number}?mode=audio" + if (ref.seconds > 0) "&t=${ref.seconds}" else ""
     override fun getAudioStreams(): List<AudioStream> = listOf(AudioStream.Builder()
         .setId("faqieh-cached-audio").setContent(FaqiehUrls.file(row.getString("audio_url", null))!!, true)
         // Extensionless cached URLs can have different containers; let the player sniff the response.
@@ -44,6 +43,9 @@ class FaqiehStreamExtractor(private val provider: FaqiehService, handler: LinkHa
                 .setContent("${FaqiehUrls.API}/media/${ref.number}/transcripts/$language/download.srt", true).build()
     }
     override fun getRelatedItems() = StreamInfoItemsCollector(serviceId).apply {
-        addAll(provider.api.cachedMedia().filter { it.resourceId() != ref.number }.take(12).map { provider.mediaItem(it, ref.video) })
+        // shortcut: disable host auto-enqueue for this Related action, until the SDK supports manual-only actions.
+        val video = provider.mediaItem(row, true, ref.seconds)
+        if (video.serviceId != serviceId) addAll(listOf(video.apply { name = "Play video — ${row.label()}" }))
+        addAll(provider.api.cachedMedia().filter { it.resourceId() != ref.number }.take(12).map { provider.mediaItem(it, false) })
     }
 }
