@@ -17,7 +17,7 @@ Implemented under [`plugins/quranicaudio`](plugins/quranicaudio):
 
 The default audio search lists surah 1 per matching reciter; choose a surah filter or search `Surah 112` for another surah. Unknown reciter queries return no results rather than an unrelated fallback reciter. Ayah playback, chapters, subtitles, and comments are not QuranicAudio features. The service bundles the website's own icon from `https://quranicaudio.com/favicon.svg`, adapted to a transparent monochrome mark for host tinting; the unchanged source, adapted SVG, and provenance are under `plugins/quranicaudio/artwork/`. Duration fields are optional: unavailable timings remain unknown rather than hiding real files. Cold stream details may report an unknown duration; opening the reciter or playlist populates the timing cache. If the website's file list is unavailable, browsing that reciter/playlist shows an error instead of inventing 114 tracks; direct playback still works without that metadata. Broad feeds, search, and related items omit known-missing files using the cache without fetching every reciter's file list. The host displays a running playlist duration with `+` while additional pages remain.
 
-**Status:** the first private release, [v0.1.0](https://github.com/yshalsager/WizeStream-plugins/releases/tag/v0.1.0), is published through the automated release workflow. The owner confirmed the five-feed/partial-playlist/playback-metadata build on Android 14/API 34, recalling WizeStream approximately 1.55, before the minimum-host change. The rebuilt 1.56.0+ candidate has not been device-tested; API-24, minified-host, profile/saved-state, and update compatibility remain unverified. The owner chose to keep the current setup without adding an emulator workflow. See [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md) for evidence and release setup. Native API 2.0, WizeStream **1.56.0+**, Android **7/API 24+** remain declared requirements.
+**Status:** the first release, [v0.1.0](https://github.com/yshalsager/WizeStream-plugins/releases/tag/v0.1.0), is publicly available through the automated release workflow. The owner confirmed the five-feed/partial-playlist/playback-metadata build on Android 14/API 34, recalling WizeStream approximately 1.55, before the minimum-host change. The rebuilt 1.56.0+ candidate has not been device-tested; API-24, minified-host, profile/saved-state, and update compatibility remain unverified. The owner chose to keep the current setup without adding an emulator workflow. See [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md) for evidence and release setup. Native API 2.0, WizeStream **1.56.0+**, Android **7/API 24+** remain declared requirements.
 
 See [`PORTING_PLAN.md`](PORTING_PLAN.md) for all 25 providers and remaining work, especially nested YouTube/Mixlr content.
 
@@ -104,7 +104,7 @@ build/repo/quranicaudio-1.ppp
 
 The release workflow uploads the catalog and **all** referenced packages together as assets in one GitHub release. Package links in the catalog are relative. Share the direct JSON URL, not a GitHub HTML page. In WizeStream, enable plugins, add the repository, install QuranicAudio, and restart the app. Automated build/signature checks do not establish Android runtime compatibility; the actual device coverage is recorded in `RELEASE_CHECKLIST.md`.
 
-QuranicAudio version `1 / 0.1.0` is now published in the private `v0.1.0` catalog; never replace its released bytes. If replacing an earlier unpublished private-v1 build, uninstall the installed plugin, restart, install the released package with its matching `index.json`, and restart again; same-version in-place updates are rejected. If you pinned a custom `root` home tab, replace it with `Featured` in the host's home-tab settings. Existing channel/playlist URLs and the signing identity are unchanged.
+QuranicAudio version `1 / 0.1.0` is published in the `v0.1.0` catalog; never replace its released bytes. If replacing an earlier unpublished private-v1 build, uninstall the installed plugin, restart, install the released package with its matching `index.json`, and restart again; same-version in-place updates are rejected. If you pinned a custom `root` home tab, replace it with `Featured` in the host's home-tab settings. Existing channel/playlist URLs and the signing identity are unchanged.
 
 Published updates must keep the plugin ID and publisher pair and increase the provider manifest's `versionCode`. Uninstalling does not clear the publisher-key pin; disposable development keys are not a safe identity for packages users will later update. Never modify an archive after signing. A combined catalog must retain unchanged providers and their packages when publishing an update to another provider.
 
@@ -119,13 +119,13 @@ Each provider owns its permanent `pluginId`, `versionCode`, and `.ppp` package. 
 
 Both releases also contain an `index.json` listing **all** providers and their relative package filenames, versions, hashes, signatures, and publisher keys. Always include unchanged providers' exact packages in the new snapshot. The continuity verifier rejects changed bytes under an unchanged version, publisher changes, and accidentally removed providers.
 
-After the first public release, add this single repository URL in WizeStream:
+Add this single repository URL in WizeStream:
 
 ```text
 https://github.com/yshalsager/WizeStream-plugins/releases/latest/download/index.json
 ```
 
-The app reads the catalog, not the Git source directories. It lists the plugins independently and uses each `pluginId`/`versionCode` to find updates; users can install any subset. In the example, only MP3Quran has a new version. Relative package links resolve under the same GitHub release download path. The release workflow publishes complete stable catalogs and marks them **Latest** so this URL follows the newest snapshot. The repository must be public for unauthenticated app access; automation never changes repository visibility. No public catalog is published yet.
+The app reads the catalog, not the Git source directories. It lists the plugins independently and uses each `pluginId`/`versionCode` to find updates; users can install any subset. In the example, only MP3Quran has a new version. Relative package links resolve under the same GitHub release download path. The release workflow publishes complete stable catalogs and marks them **Latest** so this URL follows the newest snapshot. The repository is public, and the catalog and package have been verified to download without authentication. Automation never changes repository visibility.
 
 ## CI and automated releases
 

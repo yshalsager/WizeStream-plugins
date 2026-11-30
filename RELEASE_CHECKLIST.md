@@ -2,7 +2,7 @@
 
 ## Current evidence
 
-- **First automated private release: passed.** [v0.1.0](https://github.com/yshalsager/WizeStream-plugins/releases/tag/v0.1.0) was built, signed, and published as Latest by [release run 46427462601](https://github.com/yshalsager/WizeStream-plugins/actions/runs/46427462601), from source `6c7efa13c8a0b0abb8d9aa13802ed78f9fc4e0aa`. Both jobs passed without annotations. All six release assets were downloaded afterward; checksums, source/SDK receipts, the original publisher pin, and the Ed25519 signature were independently verified. The package matches the local candidate's exact bytes and SHA-256 `1a19a12af13be074a7af2d2d506cbadcb378b300b4ff0da9af87400455120dfe`. Repository visibility remains private.
+- **First automated private release: passed.** [v0.1.0](https://github.com/yshalsager/WizeStream-plugins/releases/tag/v0.1.0) was built, signed, and published as Latest by [release run 46427462601](https://github.com/yshalsager/WizeStream-plugins/actions/runs/46427462601), from source `6c7efa13c8a0b0abb8d9aa13802ed78f9fc4e0aa`. Both jobs passed without annotations. All six release assets were downloaded afterward; checksums, source/SDK receipts, the original publisher pin, and the Ed25519 signature were independently verified. The package matches the local candidate's exact bytes and SHA-256 `1a19a12af13be074a7af2d2d506cbadcb378b300b4ff0da9af87400455120dfe`. The owner subsequently made the repository public; the stable catalog URL and referenced package were verified to download without authentication, with the same released package hash. Artwork redistribution permission remains unreviewed.
 - With explicit owner approval, the existing signing pair was provisioned into the `release-signing` environment. Allowed deployment refs are the `master` branch and `v*` tags. No key was regenerated or printed. This environment setup is complete; the one-time instructions below remain for reference.
 - **Previous owner-confirmed phone smoke test: passed.** The owner confirmed the QuranicAudio build after the five-feed, partial-playlist, and playback-metadata fixes, before the minimum-host change. The reported environment is **Android 14/API 34**, with WizeStream recalled as **approximately 1.55**, not confirmed. This is reported device evidence, not acceptance of the rebuilt candidate.
 - Previously supplied private package: `quranicaudio-1.ppp`, version `1 / 0.1.0`, SHA-256 `3a77ac8a77ea4021e5fe426ac26b91658f06394d737a7a701d2299ce975abeb5`. This is the local artifact hash; installed bytes were not independently read back from the phone.
@@ -43,7 +43,7 @@ The workflow:
 
 Signing secrets must be configured before triggering a release. Missing or mismatched keys fail the workflow; no replacement production identity is generated. If a run fails, inspect its error and any leftover draft before retrying. Never delete or replace a published release's assets to bypass continuity checks; fix the provider version and use a new catalog tag.
 
-The stable catalog URL after public publication is:
+The publicly accessible stable catalog URL is:
 
 ```text
 https://github.com/yshalsager/WizeStream-plugins/releases/latest/download/index.json
