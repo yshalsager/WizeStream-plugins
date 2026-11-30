@@ -16,6 +16,7 @@ import org.schabi.newpipe.extractor.NewPipe
 import org.schabi.newpipe.extractor.Page
 import org.schabi.newpipe.extractor.channel.ChannelInfo
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
+import org.schabi.newpipe.extractor.kiosk.KioskInfo
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.exceptions.ParsingException
@@ -64,8 +65,8 @@ class TilawatTest {
         assertEquals(context.getPluginId(), manifest.getString("pluginId"))
         assertEquals(manifest.getString("name"), created.serviceInfo.name)
         assertEquals(54321, created.serviceId)
-        assertEquals(6, manifest.getInt("versionCode"))
-        assertEquals("0.1.5", manifest.getString("versionName"))
+        assertEquals(7, manifest.getInt("versionCode"))
+        assertEquals("0.1.6", manifest.getString("versionName"))
         assertEquals("2.0", manifest.getString("apiVersion"))
         assertEquals(1056000, manifest.getInt("minHostVersionCode"))
         assertEquals(24, manifest.getInt("minAndroidSdk"))
@@ -134,8 +135,10 @@ class TilawatTest {
         assertTrue(downloader.requests.all { it.url().startsWith(TilawatUrls.BASE) })
     }
     @Test fun `home tabs parse separately and all four kiosks contain streams only without detail fanout`() {
-        assertEquals(setOf("Recent — Makkah", "Random — Makkah", "Recent — Madinah", "Random — Madinah"), service.kioskList.availableKiosks)
-        for (name in service.kioskList.availableKiosks) {
+        val original = setOf("Recent — Makkah", "Random — Makkah", "Recent — Madinah", "Random — Madinah")
+        assertEquals(65, service.kioskList.availableKiosks.size)
+        assertTrue(service.kioskList.availableKiosks.containsAll(original))
+        for (name in original) {
             val feed = service.kioskList.getExtractorById(name, null).apply { fetchPage() }
             val items = feed.initialPage.items
             assertEquals(if (name.startsWith("Recent")) 2 else 1, items.size)
@@ -145,6 +148,58 @@ class TilawatTest {
         }
         assertEquals(2, downloader.sessions)
         assertTrue(downloader.requests.none { it.url().contains("/quran/") || it.url().contains("/prayers/") })
+    }
+    @Test fun `all collection feed picker entries build offline with stable URLs and captured modes`() {
+        preferences.putBoolean("prefer_video", true)
+        val kiosks = service.kioskList
+        assertEquals(65, TILAWAT_FEEDS.size)
+        assertEquals(65, TILAWAT_FEEDS.map { it.name }.distinct().size)
+        val collections = TILAWAT_FEEDS.filter { it.ref.type == "collection-feed" }
+        assertEquals(mapOf("makkah" to 34, "madinah" to 27), collections.groupingBy { it.ref.mosque }.eachCount())
+        for (feed in TILAWAT_FEEDS) {
+            val factory = kiosks.getListLinkHandlerFactoryByType(feed.name)
+            val saved = restored(factory.fromId(feed.name))
+            assertEquals(feed.name, factory.fromUrl(saved.url).id)
+            val ref = TilawatUrls.requireRef(saved.url)
+            assertTrue(feed.matches(ref))
+            assertTrue(ref.video)
+            assertEquals("feed", ref.kind)
+            assertEquals(0L, ref.seconds)
+            val reopened = kiosks.getExtractorByUrl(saved.url, null)
+            assertEquals(feed.name, reopened.name)
+        }
+        assertTrue(downloader.requests.isEmpty())
+        assertThrows(ParsingException::class.java) { kiosks.getExtractorByUrl(TilawatUrls.Ref("/quran/c/999", type = "collection-feed").url, null) }
+        assertThrows(ParsingException::class.java) { kiosks.getExtractorByUrl(TilawatUrls.Ref("/quran/c/52", "madinah", type = "collection-feed").url, null) }
+        assertThrows(ParsingException::class.java) { kiosks.getExtractorByUrl("${TilawatUrls.BASE}/quran/c/52", null) }
+    }
+    @Test fun `Badr main entry is a real SDK recording feed not a browse card and has no detail fanout`() {
+        val feed = TILAWAT_FEEDS.single { it.ref.path == "/quran/c/52" }
+        val info = KioskInfo.getInfo(service, feed.ref.url)
+        assertTrue(info.errors.isEmpty())
+        assertEquals(service.serviceId, info.serviceId)
+        assertEquals(feed.name, info.name)
+        assertTrue(info.name.contains("بدر التركي"))
+        assertEquals(2, info.relatedItems.size)
+        assertTrue(info.relatedItems.all { it is StreamInfoItem && it.serviceId == service.serviceId })
+        assertEquals(channel("/quran/c/52").initialPage.items.map { it.url }, info.relatedItems.map { it.url })
+        assertTrue(downloader.requests.none { Regex("/quran/[0-9]+$").containsMatchIn(it.url()) })
+    }
+    @Test fun `collection feed pages restore independently of later preference changes`() {
+        downloader.manyTracks = true
+        preferences.putBoolean("prefer_video", true)
+        val descriptor = TILAWAT_FEEDS.single { it.ref.path == "/quran/c/61" }
+        val first = service.kioskList.getExtractorById(descriptor.name, null).apply { fetchPage() }
+        assertEquals(24, first.initialPage.items.size)
+        val next = restored(first.initialPage.nextPage)
+        val saved = restored(first.linkHandler)
+        preferences.putBoolean("prefer_video", false)
+        val reopened = service.kioskList.getExtractorByUrl(saved.url, null)
+        val second = reopened.getPage(next)
+        assertEquals(24, second.items.size)
+        assertEquals(2, reopened.getPage(second.nextPage).items.size)
+        assertTrue(second.items.all { TilawatUrls.requireRef(it.url).let { r -> r.mosque == "makkah" && r.video } })
+        assertThrows(ParsingException::class.java) { reopened.getPage(Page(next.url.replace("makkah", "madinah"), next.id)) }
     }
     @Test fun `hierarchy keeps aggregate counts on channels and actual direct counts on playlists`() {
         val section = channel("/quran")

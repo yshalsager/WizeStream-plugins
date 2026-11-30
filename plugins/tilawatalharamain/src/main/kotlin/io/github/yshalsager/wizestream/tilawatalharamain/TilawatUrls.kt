@@ -19,7 +19,7 @@ internal object TilawatUrls {
     private val category = Regex("/($section)/c/([1-9][0-9]{0,9})")
     data class Ref(val path: String, val mosque: String = "makkah", val video: Boolean = false, val seconds: Long = 0, val type: String = "site") {
         val kind get() = when {
-            type == "feed" -> "feed"
+            type == "feed" || type == "collection-feed" -> "feed"
             type == "playlist" -> "playlist"
             type == "reciter" -> "channel"
             recording.matches(path) -> "recording"
@@ -47,7 +47,7 @@ internal object TilawatUrls {
             u.rawAuthority !in listOf(u.host, "${u.host}:${if (u.scheme == "http") 80 else 443}")) null else {
             val type = when {
                 u.scheme in setOf("https", "http") && u.host == "tilawatalharamain.com" -> "site"
-                u.scheme == "tilawatalharamain" && u.port == -1 && u.host in listOf("site", "playlist", "feed", "reciter") -> u.host
+                u.scheme == "tilawatalharamain" && u.port == -1 && u.host in listOf("site", "playlist", "feed", "reciter", "collection-feed") -> u.host
                 else -> "invalid"
             }
             var path = u.path.ifEmpty { "/" }
@@ -58,6 +58,7 @@ internal object TilawatUrls {
                 "playlist" -> category.matches(path)
                 "reciter" -> recording.matches(path) && path.startsWith("/quran/")
                 "feed" -> path in listOf("/recent", "/random")
+                "collection-feed" -> category.matches(path) && path.startsWith("/quran/")
                 else -> false
             }
             val p = params(u)
