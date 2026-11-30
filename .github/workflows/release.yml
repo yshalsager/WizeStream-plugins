@@ -1,56 +1,57 @@
-name: Prepare signed release candidate
+name: Release plugins
 on:
+  push:
+    tags: ['v*']
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing trusted source tag; this workflow stages artifacts but NEVER publishes a release
+        description: Existing vX.Y.Z catalog tag to build, sign, and publish automatically
         required: true
         type: string
-      first_release:
-        description: No public release exists yet (otherwise verify continuity against the latest published index)
-        default: false
-        type: boolean
 permissions:
   contents: read
 concurrency:
-  group: signed-release-candidate
+  group: plugin-releases
   cancel-in-progress: false
 jobs:
-  candidate:
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+  build:
+    if: github.event_name == 'push' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     environment: release-signing
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      commit: ${{ steps.source.outputs.commit }}
+      artifact_id: ${{ steps.upload.outputs.artifact-id }}
     steps:
-      - name: Validate source tag
+      - name: Validate catalog tag
+        id: tag
         env:
-          SOURCE_TAG: ${{ inputs.tag }}
+          RELEASE_TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
         run: |
-          [[ "$SOURCE_TAG" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || { echo 'Invalid source tag'; exit 1; }
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo 'Expected a vX.Y.Z catalog tag'; exit 1; }
+          echo "tag=$RELEASE_TAG" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
-          ref: refs/tags/${{ inputs.tag }}
+          ref: refs/tags/${{ steps.tag.outputs.tag }}
           persist-credentials: false
+      - name: Require source from the trusted default branch
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          commit=$(git rev-parse HEAD)
+          status=$(gh api "repos/$GH_REPO/compare/$commit...$DEFAULT_BRANCH" --jq '.status')
+          case "$status" in identical|ahead) ;; *) echo 'Source tag is not on the default branch'; exit 1;; esac
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/setup
       - name: Offline and native packaging checks
         run: |
           nice -n 10 mise run check
           nice -n 10 mise run test-build
           nice -n 10 mise run build-all
-      - name: Fetch previous public catalog unless this is the first release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          FIRST_RELEASE: ${{ inputs.first_release }}
-        run: |
-          set -euo pipefail
-          if [[ "$FIRST_RELEASE" == true ]]; then
-            published=$(gh release list --exclude-drafts --limit 1 --json tagName --jq length)
-            [[ "$published" == 0 ]] || { echo 'A public release already exists; first-release mode is not allowed.'; exit 1; }
-          else
-            mkdir -p "$RUNNER_TEMP/previous-release"
-            gh release download --pattern index.json --dir "$RUNNER_TEMP/previous-release"
-          fi
       - name: Sign with the existing protected publisher identity
         env:
           SIGNING_KEY_BASE64: ${{ secrets.PLUGIN_SIGNING_KEY_BASE64 }}
@@ -65,21 +66,56 @@ jobs:
           printf '%s' "$PUBLIC_KEY_BASE64" | base64 --decode > "$key_dir/public-key.der"
           unset SIGNING_KEY_BASE64 PUBLIC_KEY_BASE64
           nice -n 10 mise exec -- gradle --max-workers=2 repositoryIndex -PpluginSigningKey="$key_dir/signing-key.pk8" -PpluginPublicKey="$key_dir/public-key.der"
-      - name: Verify exact signed artifacts and release continuity
-        env:
-          FIRST_RELEASE: ${{ inputs.first_release }}
+      - name: Verify and checksum the complete signed catalog
         run: |
-          args=()
-          if [[ "$FIRST_RELEASE" != true ]]; then args+=("-PpreviousIndex=$RUNNER_TEMP/previous-release/index.json"); fi
-          nice -n 10 mise exec -- gradle --max-workers=2 verifyRepository "${args[@]}"
+          nice -n 10 mise exec -- gradle --max-workers=2 verifyRepository
           git rev-parse HEAD > build/repo/SOURCE_COMMIT
           cp SDK.sha256 SDK_COMMIT build/repo/
           cd build/repo
           sha256sum index.json *.ppp SOURCE_COMMIT SDK.sha256 SDK_COMMIT > SHA256SUMS
-      - name: Upload signed candidate for exact-artifact acceptance testing
+      - name: Preserve exact signed artifacts for publishing
+        id: upload
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          name: release-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          name: signed-catalog-${{ github.run_id }}-${{ github.run_attempt }}
           path: build/repo/
           if-no-files-found: error
           retention-days: 30
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      GH_REPO: ${{ github.repository }}
+      RELEASE_TAG: ${{ needs.build.outputs.tag }}
+      SOURCE_COMMIT: ${{ needs.build.outputs.commit }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact_id }}
+          path: ${{ runner.temp }}/signed-catalog
+          merge-multiple: true
+      - uses: jdx/mise-action@3277a0f272901982804abc53abd93520db809be4 # v5.4.0
+      - name: Verify existing artifacts against the previous published catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          published=$(gh release list --exclude-drafts --limit 1 --json tagName --jq length)
+          args=()
+          if [[ "$published" != 0 ]]; then
+            mkdir -p "$RUNNER_TEMP/previous-release"
+            gh release download --pattern index.json --dir "$RUNNER_TEMP/previous-release"
+            args+=("-PpreviousIndex=$RUNNER_TEMP/previous-release/index.json")
+          fi
+          nice -n 10 mise exec -- gradle --max-workers=2 verifyRepository "-PrepositoryDirectory=$RUNNER_TEMP/signed-catalog" "${args[@]}"
+      - name: Upload and automatically publish the complete catalog as Latest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-release.sh "$RELEASE_TAG" "$RUNNER_TEMP/signed-catalog" "$SOURCE_COMMIT"

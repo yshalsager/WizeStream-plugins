@@ -6,7 +6,7 @@ Use **one Kotlin/JVM Gradle multi-project repository**, with **one independently
 
 Port the provider behavior, not the Grayjay runtime. Do not embed a JavaScript engine, copy generated Grayjay bundles, or make one giant service containing all providers.
 
-**First-slice status:** mise tooling, shared packaging/signing/catalog logic, the native QuranicAudio provider, offline tests, and an opt-in live check are implemented. See `README.md` for executable commands. The owner confirmed the latest five-feed, actual file-list playlist, and cache-only playback-metadata build on a phone. CI workflows (including cached SDK export from upstream v1.56.0 at `f219fa1880997de913b534dd59ba39a07d4c56e2`), signed-candidate staging, pinned SDK/publisher checks, and disposable upgrade catalogs are implemented; remote API-24/minified-host testing, update/profile receipts, owner GitHub configuration, and publication remain pending. See `RELEASE_CHECKLIST.md`.
+**First-slice status:** mise tooling, shared packaging/signing/catalog logic, the native QuranicAudio provider, offline tests, and an opt-in live check are implemented. See `README.md` for executable commands. The owner confirmed the five-feed, actual file-list playlist, and cache-only playback-metadata build on Android 14/API 34, recalling WizeStream approximately 1.55, before the manifest minimum was raised to 1.56.0. CI workflows (including cached SDK export from upstream v1.56.0 at `f219fa1880997de913b534dd59ba39a07d4c56e2`), tag-triggered automatic catalog publishing, pinned SDK/publisher checks, and disposable upgrade catalogs are implemented. The owner declined an additional emulator workflow; API-24/minified-1.56.0, update, and profile behavior remain unverified. Production signing-secret setup and publication remain owner actions. See `RELEASE_CHECKLIST.md`.
 
 ## Inspection baseline
 
@@ -189,9 +189,9 @@ Use existing Grayjay live tests as acceptance checklists, including their known 
 
 Exercise catalog/home where present, representative search/filter results, next page, channel, playlist, details, and a small ranged media fetch. Check HLS manifests without downloading whole streams; distinguish upstream failures from deterministic parser regressions.
 
-### Android release gate
+### Android coverage follow-up
 
-On Android API 24 and a minified release of the chosen host baseline:
+The owner chose to retain the current setup without adding emulator automation. These checks remain unverified and are not enforced by the automated release workflow. For full baseline coverage, test on Android API 24 and a minified release of the chosen host baseline:
 
 1. Install two plugins from the generated signed catalog; restart and confirm both service identities/icons.
 2. Browse/search, open public and synthetic URLs, follow channels/series, play audio/video/live where advertised, seek, use background playback, and advance playlists.
@@ -204,7 +204,7 @@ Do not publish a provider with advertised but stubbed extractors. Document a del
 ## 7. Publication, versions, and licenses
 
 - PR CI: install tools through mise, obtain/build the pinned SDK, run offline checks, and build unsigned packages. Never expose production signing keys to PR jobs.
-- Release CI: build from the tagged source, restore the backed-up publisher pair from protected secrets, generate/verify all entries, and publish the exact tested `.ppp` files plus their combined `index.json` together as HTTPS release assets. No post-sign package mutation.
+- Release CI: push a `vX.Y.Z` catalog tag from the default branch to build/test/sign automatically with the existing protected publisher pair. A separate write-permission job downloads the exact signed artifact by ID, verifies it against the latest published catalog, and automatically publishes the full asset set as Latest. GitHub CLI keeps uploads in a draft until complete. No post-sign package mutation, manual promotion, or published-asset replacement.
 - Keep the index and packages in the same release directory so relative `package` URLs resolve. A stable `releases/latest/download/index.json` link is usable only when every release contains its complete catalog and all referenced packages, including unchanged providers.
 - Version providers independently. Shared-source changes require version bumps for every published provider whose package changes. Never republish different bytes under an already published plugin version.
 - Do not commit build outputs/private keys. Keep source, fixtures, lockfiles, public installation instructions, and release/source attribution in Git.
@@ -214,4 +214,4 @@ Do not publish a provider with advertised but stubbed extractors. Document a del
 
 Implemented: mise toolchain/tasks, shared Gradle packaging/signing/catalog convention, **QuranicAudio** with fixture tests, and README build/install instructions. Signing/catalog unit tests combine two temporary ZIP fixture packages; the opt-in build integration test also packages and signs two native Gradle modules in isolation. There is no published fake provider. The SDK export, offline checks, live catalog/media check, and unsigned native package build have run successfully.
 
-Still required for this slice's release gate: actual Android API-24/minified-host installation, profile/saved-state and update tests against the exact signed artifact. The owner confirmed the latest phone smoke test; automated CI/candidate preparation and disposable update packages are now implemented, but GitHub setup and device acceptance receipts are pending. A second real provider and native cross-service prototype remain later work. Add MP3Quran next and extract only the code it actually shares. Nested-provider behavior and license/credential publication requirements for later providers remain unresolved.
+Device coverage remains limited to the reported Android 14 smoke test of the earlier build; API-24/minified-1.56.0, profile/saved-state, and update receipts are unverified. The owner chose to keep the current setup without new emulator infrastructure. Automated CI, signed catalog publishing, and disposable update packages are implemented; production signing secrets and publication are not provisioned by local checks. A second real provider and native cross-service prototype remain later work. Add MP3Quran next and extract only the code it actually shares. Nested-provider behavior and license/credential publication requirements for later providers remain unresolved.

@@ -7,9 +7,11 @@ runs:
     - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
       with:
         packages: platform-tools platforms;android-37.0
-    - name: Validate SDK export guards
+    - name: Validate SDK export and release guards
       shell: bash
-      run: python3 scripts/test-export-sdk.py
+      run: |
+        python3 scripts/test-export-sdk.py
+        python3 scripts/test-publish-release.py
     - name: Read pinned upstream commit
       id: upstream
       shell: bash

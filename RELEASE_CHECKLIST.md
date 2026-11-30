@@ -1,26 +1,65 @@
-# Release acceptance
+# Automated releases and device coverage
 
 ## Current evidence
 
-- **Previous owner-confirmed phone smoke test: passed.** The owner confirmed the QuranicAudio build after the five-feed, partial-playlist, and playback-metadata fixes, before the minimum-host change. This is reported device evidence, not acceptance of the rebuilt candidate.
+- **Previous owner-confirmed phone smoke test: passed.** The owner confirmed the QuranicAudio build after the five-feed, partial-playlist, and playback-metadata fixes, before the minimum-host change. The reported environment is **Android 14/API 34**, with WizeStream recalled as **approximately 1.55**, not confirmed. This is reported device evidence, not acceptance of the rebuilt candidate.
 - Previously supplied private package: `quranicaudio-1.ppp`, version `1 / 0.1.0`, SHA-256 `3a77ac8a77ea4021e5fe426ac26b91658f06394d737a7a701d2299ce975abeb5`. This is the local artifact hash; installed bytes were not independently read back from the phone.
-- The phone's Android API level, host APK hash, minification status, profile isolation, saved-state restoration, and signed-update behavior were not separately reported. They remain open gates.
-- SDK generation and the declared minimum host are now **WizeStream 1.56.0** (`minHostVersionCode: 1056000`). Native API `2.0`, Android API `24`, private plugin version `1 / 0.1.0`, and publisher identity are unchanged. Raising the manifest minimum changes the package digest; the new candidate needs its own device receipt.
-- Rebuilt candidate: `build/repo/quranicaudio-1.ppp`, SHA-256 `1a19a12af13be074a7af2d2d506cbadcb378b300b4ff0da9af87400455120dfe`. Its signature and publisher were verified independently; only `plugin.json` differs inside the archive. Device acceptance is **pending**. The previous package and matching catalog are preserved under `build/acceptance/3a77ac8a77ea4021e5fe426ac26b91658f06394d737a7a701d2299ce975abeb5/`.
-- The shared emulator host `spare` could not be resolved when preparing this gate. No physical phone or another session's emulator was accessed.
+- The host APK hash, minification status, profile isolation, saved-state restoration, and signed-update behavior were not separately reported. They remain unverified.
+- SDK generation and the declared minimum host remain **WizeStream 1.56.0** (`minHostVersionCode: 1056000`). Native API `2.0`, Android API `24`, private plugin version `1 / 0.1.0`, and publisher identity are unchanged. The earlier approximately-1.55 test does not establish acceptance of the new minimum-host manifest.
+- Rebuilt candidate: `build/repo/quranicaudio-1.ppp`, SHA-256 `1a19a12af13be074a7af2d2d506cbadcb378b300b4ff0da9af87400455120dfe`. Its signature and publisher were verified independently; only `plugin.json` differs inside the archive. Device acceptance is **unverified**. The previous package and matching catalog are preserved under `build/acceptance/3a77ac8a77ea4021e5fe426ac26b91658f06394d737a7a701d2299ce975abeb5/`.
+- The owner chose to retain the current setup rather than add an API-24 emulator workflow. No physical phone or another session's emulator was accessed. Automated releases do not claim these missing runtime checks passed.
 
-## Reproducible CI setup (owner action)
+## One-time GitHub setup (owner action)
 
-1. No SDK URL variable or SDK hosting is required. CI exports the SDK from pristine upstream **WizeStream v1.56.0**, commit **`f219fa1880997de913b534dd59ba39a07d4c56e2`**, pinned in `SDK_COMMIT`, and caches the exported JAR. `SDK.sha256` is checked on both cache hits and fresh builds. Export requires the exact clean source and refuses source mutation or mismatched SDK bytes; no automatic checksum update occurs. Normal plugin development still consumes a standalone JAR without app source. Changing the SDK pin requires a reviewed clean export and updated checksum, not a mutable latest tag.
-2. Enable the **Check plugins** workflow. PR jobs have read-only repository access, no publisher secrets, and no live-site dependency. They run offline checks, two-module native packaging/signing integration, unsigned builds, and disposable update-package generation. Actions are pinned by commit.
-3. Create the **`release-signing`** GitHub environment with required reviewers and restrict it to the trusted default branch. Require review of the source tag as well: tagged code is executed during the signing build. Do this **before** storing any signing secrets; an unprotected environment is not an approval gate.
-4. The owner must securely provision the existing pair as environment secrets **`PLUGIN_SIGNING_KEY_BASE64`** (PKCS#8 DER) and **`PLUGIN_PUBLIC_KEY_BASE64`** (X.509 DER). Never paste private bytes into chat, logs, source, or a PR. Do not generate a replacement production key. The public raw key must match `publisher-key.pub`.
-5. Protect the default branch and release tags. The **Prepare signed release candidate** workflow is manual, runs only from the default branch, and checks out the specified existing source tag. Tags must use letters, numbers, `.`, `_`, or `-`. It **only stages an Actions artifact**; it has no publishing permission or public-release step.
-6. For the first public release only, explicitly select `first_release`; the workflow refuses this mode if a non-draft public release already exists. Later candidates download the latest published `index.json` and reject removed providers, publisher changes, version downgrades, and different package bytes under an existing version. Network/download failures stop the job, not bypass the comparison.
+1. CI exports the SDK from pristine upstream **WizeStream v1.56.0**, commit **`f219fa1880997de913b534dd59ba39a07d4c56e2`**, pinned in `SDK_COMMIT`, and caches only the JAR. `SDK.sha256` is checked on cache hits and fresh builds. No SDK hosting or URL variable is required. Normal plugin development remains standalone; changing the SDK pin requires a reviewed clean export and checksum update.
+2. Enable **Check plugins** and **Release plugins**. PR jobs have read-only repository access and no publisher secrets. Ordinary CI runs exporter/publisher guard tests, offline provider/build-logic checks, native packaging/signing integration, unsigned builds, and disposable upgrade-package generation. Actions are pinned by commit.
+3. Protect the default branch and restrict creation/movement of **`v*` release tags** to trusted maintainers. Tagged code executes during signing. Create the **`release-signing`** environment and allow the default branch (for manual dispatch) and **`v*` tags** (for automatic releases) in its deployment branch/tag rules. Required reviewers can add an approval pause; once allowed to run, the workflow signs and publishes automatically without manual promotion.
+4. The owner must securely provision the **existing** pair as environment secrets **`PLUGIN_SIGNING_KEY_BASE64`** (Base64 of PKCS#8 DER) and **`PLUGIN_PUBLIC_KEY_BASE64`** (Base64 of X.509 DER). Never paste private bytes into chat, logs, source, or a PR. Do not generate a replacement key. The public raw key must match `publisher-key.pub`. Publisher secrets are used only in the signing step; temporary key files have restrictive permissions and are removed afterward.
+5. The publishing job requests `contents: write`; the build/signing job remains read-only. Repository/organization Actions policies must permit that job-level permission. The publishing job receives the signed artifact by immutable artifact ID, not the signing secrets.
+6. Repository visibility is unchanged. A release in a private repository stays private; unauthenticated WizeStream catalog access requires a public repository. Review website-artwork redistribution permission and corresponding-source obligations before changing visibility or distributing publicly.
 
-The candidate contains `index.json`, every referenced `.ppp`, `SOURCE_COMMIT`, `SDK_COMMIT`, the SDK checksum, and `SHA256SUMS`. Download it before device acceptance. Do not rebuild or re-sign after testing.
+No production secrets are provisioned, release tags created, or releases published by the local check/build commands.
 
-## Controlled upgrade packages (fresh emulator only)
+## Release automatically
+
+Commit and push the intended source to the default branch. Each changed provider must have a higher manifest `versionCode`; unchanged providers retain their exact package bytes and version. Then push a new **`vX.Y.Z` catalog tag**:
+
+```sh
+git tag -a v0.1.0 -m 'First plugin catalog'
+git push origin v0.1.0
+```
+
+The tag labels the complete catalog, not a synchronized version for all providers. No separate first-release flag or manual artifact upload/promotion is needed. **Run workflow** on the default branch can also build and automatically publish an existing tag.
+
+The workflow:
+
+1. Validates the tag and checks its commit is on the trusted default branch.
+2. Runs offline/native packaging checks, builds all included providers, signs with the existing publisher identity, and verifies the complete catalog.
+3. Preserves `index.json`, every referenced `.ppp`, `SOURCE_COMMIT`, `SDK_COMMIT`, `SDK.sha256`, and `SHA256SUMS` as an immutable Actions artifact.
+4. Downloads those exact files in a separate publishing job, without rebuilding or re-signing. It automatically finds the previous published catalog and rejects removed providers, publisher changes, version downgrades, and changed bytes at unchanged versions. A failed API call/download stops publication instead of being treated as a first release.
+5. Verifies checksums and that the tag still points to the built commit. GitHub CLI uploads all assets into a temporary draft and publishes it as **Latest** only after every upload succeeds. Existing published releases are rejected, never clobbered. Failed uploads do not publish an incomplete catalog; the CLI attempts to clean up the draft it created.
+
+Signing secrets must be configured before triggering a release. Missing or mismatched keys fail the workflow; no replacement production identity is generated. If a run fails, inspect its error and any leftover draft before retrying. Never delete or replace a published release's assets to bypass continuity checks; fix the provider version and use a new catalog tag.
+
+The stable catalog URL after public publication is:
+
+```text
+https://github.com/yshalsager/WizeStream-plugins/releases/latest/download/index.json
+```
+
+## Verify downloaded release bytes
+
+From a downloaded release directory, run `sha256sum --check SHA256SUMS` and compare `SOURCE_COMMIT` with the intended tag. To verify the signatures and manifests independently, run from this source repository **without rebuilding**:
+
+```sh
+mise exec -- gradle verifyRepository -PrepositoryDirectory=/absolute/path/to/downloaded/release
+# For an update, also supply the previous published catalog:
+mise exec -- gradle verifyRepository -PrepositoryDirectory=/absolute/path/to/downloaded/release -PpreviousIndex=/absolute/path/to/previous/index.json
+```
+
+Retain the downloaded `SHA256SUMS` as the artifact receipt. Do not modify archives after signing.
+
+## Optional controlled upgrade packages (fresh emulator only)
 
 ```sh
 ANDROID_HOME=/absolute/path/to/android-sdk mise run prepare-upgrade-test
@@ -34,47 +73,24 @@ Outputs are under `build/qa/upgrade/`:
 | `upgrade/index.json` | Same ID and test publisher, higher version |
 | `wrong-publisher/index.json` | Same ID, another higher version, a different test publisher |
 
-These are **not release candidates**. They retain the compiled provider DEX but rewrite the manifest's QA version/name and use disposable keys. No production key, source manifest, or `build/repo` package is changed. Private QA keys are deleted after generation. Regenerating replaces the QA catalogs and changes their disposable publisher; restart the test on a fresh emulator app instance rather than trying to reuse an earlier publisher pin.
+These are **not release artifacts**. They retain the compiled provider DEX but rewrite the manifest's QA version/name and use disposable keys. No production key, source manifest, or `build/repo` package is changed. Private QA keys are deleted after generation. Regenerating changes the disposable publisher; restart the test in a fresh emulator app instance rather than reusing an earlier publisher pin.
 
-Never install them into the owner's normal app or a profile that has the production publisher pinned. Use a new emulator/app instance for this test. A separate profile alone is not sufficient: publisher pins are installation-wide.
+Never install these into the owner's normal app or a profile that has the production publisher pinned. A separate profile alone is not sufficient: publisher pins are installation-wide.
 
-## Required device gates
+## Device coverage record
 
-Run on **Android API 24** and a **minified release host**, including the declared minimum **WizeStream 1.56.0**, recording the exact host version, APK SHA-256, Android API, plugin digest, and test result. Testing only the latest host does not prove compatibility with the declared minimum. Use an owned isolated emulator; set `ANDROID_SERIAL` explicitly. Never reset another device or the owner's app data.
+The following are follow-up checks, **not automated release gates or claims of successful testing**. For minimum-version coverage, use Android API 24 and a minified **WizeStream 1.56.0** host. Record the exact host version, APK SHA-256, Android API, plugin digest, and result. Use an owned isolated emulator with `ANDROID_SERIAL` set explicitly; never reset another device or the owner's app data.
 
-- [ ] Install the exact signed release candidate with its matching catalog. Restart and verify identity and website icon.
+- [ ] Install the exact signed artifact and matching catalog; restart and check identity and website icon.
 - [ ] Open all five feeds, search/filter, paginate, open reciters and full/partial playlists, and follow public/direct/synthetic links.
-- [ ] Play, seek, background/resume, advance playlists, and reopen after process death. Check that playback does not wait for reciter metadata.
-- [ ] In profile A, browse to populate its catalog cache and save a track/playlist. Switch to a fresh profile B: no saved content or profile-local preferences may leak. Switch back: A's state must remain.
-- [ ] Restart the app and reopen saved history and playlist entries. Verify names, provider identity, and URLs still resolve.
-- [ ] In a separate fresh test instance, install the **disposable baseline** and save content/settings in profile A. Install the **same-key upgrade**, restart, and confirm the version increases while saved content, provider identity, and profile state survive.
-- [ ] Attempt the **wrong-publisher upgrade**. The host must reject it, retain the previous working version, and preserve saved state.
-- [ ] Repeat the signed-update check with production identity before public updates, using an isolated instance and a properly versioned production candidate. Disposable-key tests do not prove an upgrade of the owner's existing installation.
-- [ ] Once a second real provider exists, verify that updating one leaves the other installed and unchanged. The current two-module build fixture proves packaging isolation, not two installed provider runtimes.
-- [ ] Review website-artwork redistribution permission and corresponding-source obligations before public distribution.
-
-Record receipts below, or attach them to the release issue. Do not tick a gate from JVM or debug-host evidence alone.
+- [ ] Play, seek, background/resume, advance playlists, and reopen after process death. Playback must not wait for reciter metadata.
+- [ ] Verify profile-local cache/preferences and saved content remain isolated and survive switching profiles and restarting.
+- [ ] Reopen saved history and playlist entries and verify provider identity, names, and URLs.
+- [ ] In a fresh test instance, verify disposable same-key upgrades preserve content/settings and wrong-publisher upgrades are rejected without losing state.
+- [ ] Before production updates, separately verify a properly versioned production-identity update in an isolated instance; disposable-key tests do not prove that update path.
+- [ ] Once two real providers exist, verify updating one leaves the other installed and unchanged. The two-module build fixture proves packaging isolation, not installed runtime behavior.
 
 | Candidate/QA case | Plugin SHA-256 | Host version / APK SHA-256 | Android API | Checks and result |
 | --- | --- | --- | --- | --- |
-| Previous owner phone smoke | `3a77ac8a77ea4021e5fe426ac26b91658f06394d737a7a701d2299ce975abeb5` | Not recorded | Not recorded | Owner reports smoke test passed; local artifact hash shown, installed bytes not read back; other gates not inferred |
-| Rebuilt 1.56.0+ candidate | `1a19a12af13be074a7af2d2d506cbadcb378b300b4ff0da9af87400455120dfe` | Pending | Pending | Signature/metadata verified locally; device acceptance pending |
-
-## Promotion (manual, only after acceptance)
-
-From the downloaded candidate directory, verify `sha256sum --check SHA256SUMS`. Check `SOURCE_COMMIT` against the intended source tag. In this repository, run the verifier **without rebuilding**:
-
-```sh
-mise exec -- gradle verifyRepository -PrepositoryDirectory=/absolute/path/to/downloaded/candidate
-# For an update, also supply the previous public catalog:
-mise exec -- gradle verifyRepository -PrepositoryDirectory=/absolute/path/to/downloaded/candidate -PpreviousIndex=/absolute/path/to/previous/index.json
-```
-
-Retain `SHA256SUMS` as the acceptance receipt. Only after all applicable boxes pass, the owner can create a **draft** GitHub release from the source tag and attach the exact tested files:
-
-```sh
-# Run from the downloaded candidate directory; substitute your real tag and repository.
-gh release create YOUR_SOURCE_TAG --repo yshalsager/WizeStream-plugins --verify-tag --draft --title YOUR_SOURCE_TAG --notes-file /absolute/path/to/release-notes.md index.json ./*.ppp SHA256SUMS SOURCE_COMMIT SDK.sha256 SDK_COMMIT
-```
-
-Confirm all providers and relative package links are present, then publish the draft explicitly. Do not clobber an existing release's assets, overwrite a published plugin version, or rebuild during promotion. Preserve the permanent publisher identity. No release or SDK upload, secret provisioning, tag creation, or workflow dispatch is performed by the local preparation commands.
+| Previous owner phone smoke | `3a77ac8a77ea4021e5fe426ac26b91658f06394d737a7a701d2299ce975abeb5` | Approximately 1.55 (owner recollection); APK hash not recorded | 34 / Android 14 | Owner reports smoke test passed; local artifact hash shown, installed bytes not read back; other checks not inferred |
+| Rebuilt 1.56.0+ candidate | `1a19a12af13be074a7af2d2d506cbadcb378b300b4ff0da9af87400455120dfe` | Not tested | Not tested | Signature/metadata verified locally; device acceptance unverified |
