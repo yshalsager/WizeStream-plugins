@@ -13,6 +13,14 @@ internal object FaqiehUrls {
     const val ICON = "$BASE/favicon.ico"
     private val kinds = setOf("media", "speakers", "channels", "playlists")
     val tabs = setOf("tracks", "videos", "playlists")
+    val directories = listOf("speakers", "channels", "playlists")
+
+    data class Directory(val kind: String, val video: Boolean = false) {
+        val key get() = "browse/$kind/${if (video) "video" else "audio"}"
+        val url get() = "$BASE/ar/$kind?mode=${if (video) "video" else "audio"}"
+        val tab get() = if (kind == "playlists") "playlists" else "channels"
+        val name get() = "Faqieh — ${kind.replaceFirstChar { it.uppercase() }}"
+    }
 
     data class Ref(val kind: String, val number: Long, val video: Boolean = false, val seconds: Long = 0) {
         val key get() = "$kind/$number/${if (video) "video" else "audio"}/$seconds"
@@ -33,16 +41,39 @@ internal object FaqiehUrls {
         return pairs.toMap()
     }
 
-    fun ref(value: String, defaultVideo: Boolean = false): Ref? { return try {
+    private fun path(uri: URI): List<String>? = when {
+        uri.scheme == "faqieh" && uri.port == -1 -> listOf(uri.host) + uri.path.removePrefix("/").split('/')
+        uri.scheme in listOf("http", "https") && uri.host.lowercase() in setOf("faqieh.com", "www.faqieh.com") &&
+            uri.port in listOf(-1, if (uri.scheme == "https") 443 else 80) -> uri.path.removePrefix("/").split('/').let {
+                if (it.firstOrNull() in listOf("ar", "en")) it.drop(1) else it
+            }
+        else -> null
+    }
+
+    fun directory(value: String, defaultVideo: Boolean = false): Directory? { return try {
         val uri = uri(value) ?: return null
-        val parts = when {
-            uri.scheme == "faqieh" && uri.port == -1 -> listOf(uri.host) + uri.path.removePrefix("/").split('/')
-            uri.scheme in listOf("http", "https") && uri.host.lowercase() in setOf("faqieh.com", "www.faqieh.com") &&
-                uri.port in listOf(-1, if (uri.scheme == "https") 443 else 80) -> uri.path.removePrefix("/").split('/').let {
-                    if (it.firstOrNull() in listOf("ar", "en")) it.drop(1) else it
-                }
+        val parts = path(uri) ?: return null
+        val kind = when {
+            uri.scheme != "faqieh" && parts.size == 1 -> parts[0]
+            uri.scheme == "faqieh" && parts.size == 2 && parts[0] == "browse" -> parts[1]
             else -> return null
         }
+        if (kind !in directories) return null
+        val params = query(uri)
+        if (params.keys.any { it != "mode" }) return null
+        val video = when (params["mode"]) { null -> defaultVideo; "audio" -> false; "video" -> true; else -> return null }
+        Directory(kind, video).takeIf { uri.fragment == null || uri.fragment == it.tab }
+    } catch (_: Exception) { null } }
+
+    fun directoryKey(key: String): Directory? {
+        val parts = key.split('/')
+        return if (parts.size == 3 && parts[0] == "browse" && parts[1] in directories && parts[2] in setOf("audio", "video"))
+            Directory(parts[1], parts[2] == "video") else null
+    }
+
+    fun ref(value: String, defaultVideo: Boolean = false): Ref? { return try {
+        val uri = uri(value) ?: return null
+        val parts = path(uri) ?: return null
         if (parts.size != 2 || parts[0] !in kinds || !Regex("[1-9][0-9]*").matches(parts[1])) return null
         val number = parts[1].toLongOrNull() ?: return null
         val params = query(uri)

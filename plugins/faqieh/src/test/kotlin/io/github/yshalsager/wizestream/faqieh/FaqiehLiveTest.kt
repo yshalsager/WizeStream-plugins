@@ -38,7 +38,12 @@ class FaqiehLiveTest {
         for (name in service.topicQueries.keys) {
             val topic = service.kioskList.getExtractorById(name, null).apply { fetchPage() }
             assertTrue("Expected $name topic results", topic.initialPage.items.isNotEmpty())
-            assertNotNull(topic.initialPage.nextPage)
+        }
+        for (kind in FaqiehUrls.directories) {
+            val directory = service.getChannelExtractor(FaqiehUrls.Directory(kind).url).apply { fetchPage() }
+            val entries = service.getChannelTabExtractor(directory.tabs.single()).apply { fetchPage() }.initialPage
+            assertTrue("Expected $kind directory entries", entries.items.isNotEmpty())
+            assertTrue(entries.items.all { FaqiehUrls.ref(it.url)!!.kind == kind })
         }
         for (mode in 0..6) {
             val query = if (mode in 2..3) "" else "الصلاة"

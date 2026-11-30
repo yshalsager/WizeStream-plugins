@@ -52,7 +52,7 @@ class FaqiehTest {
         val created = entry.createService(54321, context)
         assertEquals(54321, created.serviceId)
         assertEquals(manifest.getString("name"), created.serviceInfo.name)
-        assertEquals(2, manifest.getInt("versionCode"))
+        assertEquals(3, manifest.getInt("versionCode"))
         assertEquals("boolean", manifest.getArray("settings").getObject(0).getString("type"))
         val icon = ImageIO.read(javaClass.getResource("/icon.png"))
         assertEquals(256, icon.width)
@@ -126,14 +126,14 @@ class FaqiehTest {
         assertEquals(7, service.searchQHFactory.availableContentFilter.filterGroups.single().filterItems.size)
         assertEquals(service.serviceId, search(0).initialPage.items[0].serviceId)
         assertEquals(NewPipe.getService("YouTube").serviceId, search(1).initialPage.items[0].serviceId)
-        assertTrue(search(2).initialPage.items.single() is ChannelInfoItem)
-        assertTrue(search(3).initialPage.items.single() is ChannelInfoItem)
-        assertTrue(search(4).initialPage.items.single() is PlaylistInfoItem)
+        assertTrue(search(2).initialPage.items.last() is ChannelInfoItem)
+        assertTrue(search(3).initialPage.items.last() is ChannelInfoItem)
+        assertTrue(search(4).initialPage.items.last() is PlaylistInfoItem)
         val before = downloader.requests.size
         assertTrue(search(0, "ال").initialPage.items.isEmpty())
         assertTrue(service.suggestionExtractor.suggestionList("ال").isEmpty())
         assertEquals(before, downloader.requests.size)
-        assertEquals(1, search(2, "").initialPage.items.size)
+        assertEquals(2, search(2, "").initialPage.items.size)
     }
 
     @Test fun `transcript hits stay timestamped without per result detail fetches`() {
@@ -251,7 +251,7 @@ class FaqiehTest {
         val extractor = service.getStreamExtractor("faqieh://media/1").apply { fetchPage() }
         val before = downloader.requests.size
         val related = extractor.relatedItems!!.items
-        assertEquals(3, related.size)
+        assertEquals(6, related.size)
         assertTrue(related.first().name.startsWith("Play video — "))
         assertEquals(NewPipe.getService("YouTube").serviceId, related.first().serviceId)
         assertEquals(before, downloader.requests.size)
@@ -355,7 +355,7 @@ class FaqiehTest {
     @Test fun `Play video shortcut retains timestamp and native ownership without extra requests`() {
         val audio = service.getStreamExtractor("faqieh://media/1?mode=audio&t=42").apply { fetchPage() }
         val before = downloader.requests.size
-        val shortcut = audio.relatedItems!!.items.single() as StreamInfoItem
+        val shortcut = audio.relatedItems!!.items.filterIsInstance<StreamInfoItem>().single()
         assertTrue(shortcut.name.startsWith("Play video — "))
         assertEquals(NewPipe.getService("YouTube").serviceId, shortcut.serviceId)
         assertEquals(StreamType.VIDEO_STREAM, shortcut.streamType)
@@ -368,20 +368,21 @@ class FaqiehTest {
     @Test fun `cached only and unavailable sources do not invent Play video shortcuts`() {
         downloader.row(1)["source_available"] = false
         val unavailable = service.getStreamExtractor("faqieh://media/1").apply { fetchPage() }
-        assertTrue(unavailable.relatedItems!!.items.isEmpty())
+        assertTrue(unavailable.relatedItems!!.items.none { it is StreamInfoItem })
         downloader.row(1)["source_available"] = true
         downloader.row(1)["source_url"] = "https://evil.invalid/watch?v=Q6Z2-dDd4-g"
         val unsupported = service.getStreamExtractor("faqieh://media/1").apply { fetchPage() }
-        assertTrue(unsupported.relatedItems!!.items.isEmpty())
+        assertTrue(unsupported.relatedItems!!.items.none { it is StreamInfoItem })
     }
 
-    @Test fun `six home entries expose paginated topic searches using server keywords`() {
-        assertEquals(setOf("Audio", "Video", "Tafsir", "Hadith", "Fiqh", "Seerah"), service.kioskList.availableKiosks)
+    @Test fun `ten home entries expose paginated topic searches using server keywords`() {
+        assertEquals(setOf("Audio", "Video", "Tafsir", "Hadith", "Fiqh", "Seerah", "Aqeedah", "Usul al-Fiqh", "Arabic", "Tazkiyah"), service.kioskList.availableKiosks)
         for ((name, query) in service.topicQueries) {
             val factory = service.kioskList.getListLinkHandlerFactoryByType(name)
             assertEquals(name, factory.fromUrl(factory.fromId(name).url).id)
             val feed = service.kioskList.getExtractorById(name, null).apply { fetchPage() }
-            assertEquals("faqieh://home/${name.lowercase()}", feed.url)
+            assertEquals("faqieh://home/${name.lowercase().replace(' ', '-')}", feed.url)
+            assertNotNull(FaqiehUrls.uri(feed.url))
             assertEquals(service.serviceId, feed.initialPage.items.first().serviceId)
             assertEquals(query, FaqiehUrls.query(FaqiehUrls.uri(downloader.requests.last())!!)["q"])
             assertEquals(1, feed.getPage(feed.initialPage.nextPage).items.size)
@@ -389,7 +390,7 @@ class FaqiehTest {
             assertThrows(ParsingException::class.java) { feed.getPage(Page("${feed.url}#page=101")) }
             assertEquals(before, downloader.requests.size)
         }
-        assertEquals(8, downloader.requests.size)
+        assertEquals(16, downloader.requests.size)
     }
 
     @Test fun `topic mode is captured while explicit Audio and Video ignore the default preference`() {

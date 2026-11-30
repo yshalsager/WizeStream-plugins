@@ -31,6 +31,7 @@ internal class FixtureDownloader : Downloader() {
     var overrideBody: String? = null
     var headers: Map<String, List<String>> = emptyMap()
     var overrideNext: Any? = 2
+    var paginateDirectories = false
     fun row(id: Long) = fixture.rows("media").first { it.resourceId() == id }
     override fun execute(request: Request): Response {
         check(request.httpMethod() == "GET")
@@ -55,9 +56,13 @@ internal class FixtureDownloader : Downloader() {
             }
             path in setOf("/media", "/speakers", "/channels", "/playlists") -> {
                 val rows = fixture.rows(path.removePrefix("/"))
-                val values = if (path == "/media") { if (page == 1) rows.take(3) else rows.drop(3) } else rows
+                val values = when {
+                    path == "/media" -> if (page == 1) rows.take(3) else rows.drop(3)
+                    paginateDirectories && page > 1 -> rows.map { original -> JsonObject().apply { putAll(original); put("id", original.resourceId() + 1) } }
+                    else -> rows
+                }
                 json("data" to JsonArray().apply { addAll(values) }, "pagination" to json("current_page" to page,
-                    "next_page" to if (path == "/media" && page == 1) overrideNext else null))
+                    "next_page" to if ((path == "/media" || paginateDirectories) && page == 1) overrideNext else null))
             }
             else -> error("Unexpected Faqieh request: $path")
         }

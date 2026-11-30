@@ -24,7 +24,10 @@ class FaqiehService(id: Int, private val preferences: PluginPreferences) : Strea
     internal val api = FaqiehApi()
     internal val preferVideo get() = preferences.getBoolean("prefer_video")
     private val searchHandler = FaqiehSearchHandler()
-    internal val topicQueries = mapOf("Tafsir" to "تفسير", "Hadith" to "الحديث", "Fiqh" to "الفقه", "Seerah" to "السيرة")
+    internal val topicQueries = mapOf(
+        "Tafsir" to "تفسير", "Hadith" to "الحديث", "Fiqh" to "الفقه", "Seerah" to "السيرة",
+        "Aqeedah" to "العقيدة", "Usul al-Fiqh" to "أصول الفقه", "Arabic" to "العربية", "Tazkiyah" to "تزكية"
+    )
 
     override fun getBaseUrl() = FaqiehUrls.BASE
     override fun getStreamLHFactory() = object : LinkHandlerFactory() {
@@ -39,8 +42,10 @@ class FaqiehService(id: Int, private val preferences: PluginPreferences) : Strea
     override fun getPlaylistLHFactory() = FaqiehListHandler(this, setOf("playlists"))
     override fun getSearchQHFactory(): SearchQueryHandlerFactory = searchHandler
     override fun getSearchExtractor(handler: SearchQueryHandler) = FaqiehSearchExtractor(this, handler)
-    override fun getChannelExtractor(handler: ListLinkHandler) = FaqiehChannelExtractor(this, handler)
-    override fun getChannelTabExtractor(handler: ListLinkHandler) = FaqiehChannelTabExtractor(this, handler)
+    override fun getChannelExtractor(handler: ListLinkHandler) = if (FaqiehUrls.directoryKey(handler.id) != null)
+        FaqiehDirectoryExtractor(this, handler) else FaqiehChannelExtractor(this, handler)
+    override fun getChannelTabExtractor(handler: ListLinkHandler) = if (FaqiehUrls.directoryKey(handler.id) != null)
+        FaqiehDirectoryTabExtractor(this, handler) else FaqiehChannelTabExtractor(this, handler)
     override fun getPlaylistExtractor(handler: ListLinkHandler) = FaqiehPlaylistExtractor(this, handler)
     override fun getStreamExtractor(handler: LinkHandler): org.schabi.newpipe.extractor.stream.StreamExtractor {
         val ref = FaqiehUrls.fromKey(handler.id)
@@ -64,12 +69,13 @@ class FaqiehService(id: Int, private val preferences: PluginPreferences) : Strea
     }
     override fun getKioskList() = KioskList(this).apply {
         (listOf("Audio", "Video") + topicQueries.keys).forEach { name ->
+            val homeUrl = "faqieh://home/${name.lowercase().replace(' ', '-')}"
             val factory = object : ListLinkHandlerFactory() {
-                override fun onAcceptUrl(url: String) = url == "faqieh://home/${name.lowercase()}"
+                override fun onAcceptUrl(url: String) = url == homeUrl
                 override fun getId(url: String) = if (onAcceptUrl(url)) name else throw ParsingException("Invalid Faqieh feed URL")
                 override fun getUrl(id: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?): String {
                     if (id != name) throw ParsingException("Invalid Faqieh feed ID")
-                    return "faqieh://home/${name.lowercase()}"
+                    return homeUrl
                 }
             }
             addKioskEntry({ _, _, _ -> FaqiehKioskExtractor(this@FaqiehService, factory.fromId(name), name) }, factory, name)
@@ -82,23 +88,27 @@ class FaqiehService(id: Int, private val preferences: PluginPreferences) : Strea
 }
 
 open class FaqiehListHandler(private val provider: FaqiehService, private val kinds: Set<String>) : ListLinkHandlerFactory() {
-    override fun onAcceptUrl(url: String) = FaqiehUrls.ref(url)?.kind in kinds
-    override fun getId(url: String) = FaqiehUrls.ref(url, provider.preferVideo)?.takeIf { it.kind in kinds }?.key
+    override fun onAcceptUrl(url: String) = FaqiehUrls.ref(url)?.kind in kinds || "channels" in kinds && FaqiehUrls.directory(url) != null
+    override fun getId(url: String) = FaqiehUrls.directory(url, provider.preferVideo)?.takeIf { "channels" in kinds }?.key
+        ?: FaqiehUrls.ref(url, provider.preferVideo)?.takeIf { it.kind in kinds }?.key
         ?: throw ParsingException("Unsupported Faqieh collection URL")
     override fun getUrl(id: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?) =
-        FaqiehUrls.fromKey(id).takeIf { it.kind in kinds }?.url ?: throw ParsingException("Invalid Faqieh collection ID")
+        FaqiehUrls.directoryKey(id)?.takeIf { "channels" in kinds }?.url
+            ?: FaqiehUrls.fromKey(id).takeIf { it.kind in kinds }?.url ?: throw ParsingException("Invalid Faqieh collection ID")
 }
 
 class FaqiehTabHandler(provider: FaqiehService) : FaqiehListHandler(provider, setOf("speakers", "channels")) {
     override fun getUrl(id: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?): String {
-        val tab = contentFilter.orEmpty().firstOrNull()?.name ?: "tracks"
-        if (tab !in FaqiehUrls.tabs) throw ParsingException("Unsupported Faqieh tab")
+        val directory = FaqiehUrls.directoryKey(id)
+        val tab = contentFilter.orEmpty().firstOrNull()?.name ?: directory?.tab ?: "tracks"
+        if (if (directory != null) tab != directory.tab else tab !in FaqiehUrls.tabs) throw ParsingException("Unsupported Faqieh tab")
         return "${super.getUrl(id, emptyList(), emptyList())}#$tab"
     }
     override fun fromUrl(url: String, baseUrl: String): ListLinkHandler {
         if (!onAcceptUrl(url)) throw ParsingException("Unsupported Faqieh tab URL")
-        val filters = listOf(FilterItem(-1, FaqiehUrls.uri(url)?.fragment ?: "tracks"))
-        return ListLinkHandler(url, getUrl(getId(url), filters, emptyList()), getId(url), filters, emptyList())
+        val id = getId(url)
+        val filters = listOf(FilterItem(-1, FaqiehUrls.uri(url)?.fragment ?: FaqiehUrls.directoryKey(id)?.tab ?: "tracks"))
+        return ListLinkHandler(url, getUrl(id, filters, emptyList()), id, filters, emptyList())
     }
 }
 

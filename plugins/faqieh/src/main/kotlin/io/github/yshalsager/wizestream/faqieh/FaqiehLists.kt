@@ -121,9 +121,12 @@ class FaqiehSearchExtractor(private val provider: FaqiehService, handler: Search
         }
         val kind = when (mode) { 2 -> "speakers"; 3 -> "channels"; 4 -> "playlists"; else -> "media" }
         val params = if (searchString.isBlank()) emptyMap() else mapOf("q" to searchString)
-        return provider.collection("/$kind", params, downloader, url, page) {
+        val result = provider.collection("/$kind", params, downloader, url, page) {
             if (kind == "media") provider.mediaItem(it, mode == 1) else provider.entityItem(it, kind, preferVideo)
         }
+        if (page != null || kind == "media") return result
+        val browse = provider.directoryItems(preferVideo).first { FaqiehUrls.directory(it.url)!!.kind == kind }
+        return InfoItemsPage(listOf(browse) + result.items, result.nextPage, result.errors)
     }
     override fun getInitialPageInternal(): InfoItemsPage<InfoItem> { assertPageFetched(); return initial }
     override fun getPageInternal(page: Page): InfoItemsPage<InfoItem> { fetchPage(); return load(page, downloader) }
