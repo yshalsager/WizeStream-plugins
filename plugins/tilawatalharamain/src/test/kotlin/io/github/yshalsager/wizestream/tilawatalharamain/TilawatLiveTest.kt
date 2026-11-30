@@ -96,6 +96,17 @@ class TilawatLiveTest {
             assertTrue(media.headers().firstValue("Content-Type").orElse("").startsWith("audio/mpeg"))
             assertEquals(32, it.readNBytes(32).size)
         }
+        val older = service.getStreamExtractor("${TilawatUrls.BASE}/prayers/19164?mode=audio").apply { fetchPage() }
+        val olderInfo = StreamInfo.getInfo(older)
+        assertEquals(service.serviceId, olderInfo.serviceId)
+        assertEquals(MediaFormat.MP3, olderInfo.audioStreams.single().format)
+        assertEquals("h.top4top.io", URI(olderInfo.audioStreams.single().content).host)
+        val olderRange = client.send(request(olderInfo.audioStreams.single().content).header("Range", "bytes=0-31").GET().build(), HttpResponse.BodyHandlers.ofInputStream())
+        olderRange.body().use {
+            assertEquals(206, olderRange.statusCode())
+            assertTrue(olderRange.headers().firstValue("Content-Type").orElse("").startsWith("audio/mpeg"))
+            assertEquals(32, it.readNBytes(32).size)
+        }
         val preferred = TilawatService(12345, MemoryPreferences().apply { putBoolean("prefer_video", true) })
         val audioOnly = preferred.getStreamExtractor("${TilawatUrls.BASE}/prayers/37322").apply { fetchPage() }
         assertEquals(preferred.serviceId, audioOnly.serviceId)

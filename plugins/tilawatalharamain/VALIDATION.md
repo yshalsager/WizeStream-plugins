@@ -2,7 +2,7 @@
 
 ## Scope and resolved transport findings
 
-The module is registered as `:tilawatalharamain`, version `4 / 0.1.3`, with only implemented native extractors. The initial prototype stopped on the host redirect contract. Following explicit authorization for a provider-private standard HTTPS transport and disposable test keys/certificates, it now uses `TilawatHttpsTransport` for site pages/forms, not the host downloader. No host/SDK changes or new dependencies were made.
+The module is registered as `:tilawatalharamain`, version `5 / 0.1.4`, with only implemented native extractors. The initial prototype stopped on the host redirect contract. Following explicit authorization for a provider-private standard HTTPS transport and disposable test keys/certificates, it now uses `TilawatHttpsTransport` for site pages/forms, not the host downloader. No host/SDK changes or new dependencies were made.
 
 Verified against the clean read-only host checkout at `f219fa1880997de913b534dd59ba39a07d4c56e2`:
 
@@ -17,7 +17,17 @@ Streaming bodies are capped at 4,000,000 bytes; connect/read timeouts, an elapse
 
 Required `lase` cookie liveness/applicability is checked before every uncached data request; missing/deleted/expired cookies cause that mosque's bootstrap/selection to be renewed before the GET, avoiding silent default-Makkah data. XSRF alone is insufficient. 419 renewal remains bounded to one retry. Opaque/missing-host URLs reject safely; local Arabic suggestions/collection matching normalize variants without altering server search form text.
 
-## Version 4: recording-card reciter navigation
+## Version 5: Top4Top MP3 compatibility and share-routing boundary
+
+The owner reported `No supported public MP3 or YouTube source` for `/prayers/19164`. The page contains a valid `https://h.top4top.io/m_29160vxhm8.mp3` audio source, rejected by the former media allowlist. Version 5 permits only single-letter Top4Top upload shards `a`–`l` under the exact `top4top.io` domain, with the existing HTTPS/authority/port/MP3-path/audio-MIME checks. Site-form transport and its cookie/header boundaries are unchanged; media descriptors have no provider request headers. No TLS or host-policy relaxation is introduced.
+
+`/tmp/wizestream-tilawat-v5-check.log` records **39 offline tests** (32 provider + 7 transport), the production live check, root check and D8 packaging passing. The new regression checks legitimate shard hosts, lookalikes, arbitrary subdomains, HTTP, userinfo, ports, non-MP3/MIME rejection, and the actual old prayer through SDK StreamInfo in both audio/video preference modes. Live production extraction finds that Top4Top source and a separate cookie-less HTTP client confirms a 32-byte **206 / audio/mpeg** response. This is not Android player proof. Package SHA-256: `9265c4fab391b1a7bf8c4744652ad4b88e3830e5b0553d316d21de9949f2a47c`.
+
+The owner's separate shared-category report selects PeerTube, not Tilawat. Read-only host inspection shows `NewPipe.getServiceByUrl` chooses the first matching service, built-ins precede plugins, and PeerTube's channel matcher accepts any `/c/` substring without an origin check. An isolated actual-SDK global-router probe with the registered v4 provider confirms `/quran/c/52?...` chooses PeerTube while `/quran/4517?mosque=makkah&mode=audio` and `/?mosque=makkah` choose Tilawat. URI handlers are unchanged in v5. No host code/service order is modified, and normal external category sharing is not claimed fixed. Use in-app provider-owned navigation or share a recording/root URL; do not disguise or broaden untrusted URL acceptance to evade the host classifier.
+
+Version 5 is not device-retested; no phone/data changes or public release occurred. Other-provider packages remain unchanged. Work was isolated in `build/worktrees/tilawat-top4top` to avoid unrelated ongoing main-worktree changes.
+
+## Version 4: recording-card reciter navigation (historical)
 
 The owner reported that clicking **بدر التركي** opened **تصفح مكة**. Recording-card `uploaderName` contained the real reciter but `uploaderUrl` unconditionally referenced the generic city root. Quran cards now emit a strict recording-backed `reciter` channel reference; on opening, a shared channel/tab resolver reads the recording's actual Quran-category breadcrumb and returns the canonical collection handler. This avoids guessed reciter IDs, per-row metadata fanout, and duplicate per-surah subscriptions. Other named authors without a supported real destination are no longer linked to the root. Missing/foreign-section collection metadata fails clearly rather than falling back to the city page.
 

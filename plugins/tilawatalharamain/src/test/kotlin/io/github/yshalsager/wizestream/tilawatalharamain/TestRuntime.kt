@@ -88,6 +88,7 @@ internal class FixtureDownloader : Downloader(), TilawatTransport {
             "/quran/4517", "/quran/5206" -> fixture("badr-detail")
             "/quran/1" -> fixture("detail")
             "/prayers/37322" -> fixture("latest")
+            "/prayers/19164" -> fixture("top4top")
             else -> fixture("empty")
         }
         return respond(body, headers = (if (status == 429) mapOf("Retry-After" to listOf("2")) else emptyMap()) +

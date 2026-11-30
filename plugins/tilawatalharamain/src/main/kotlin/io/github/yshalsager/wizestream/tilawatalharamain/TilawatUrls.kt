@@ -76,7 +76,7 @@ internal object TilawatUrls {
     fun audio(value: String, mime: String): String? {
         val u = secure(value) ?: return null
         val host = u.host
-        if (host !in setOf("media.altilawat.com", "tilawatalharamain.com", "tilawatalharamain1.com", "haramain.smart-fingers.com", "archive.org") && !Regex("ia[0-9]{6}\\.us\\.archive\\.org").matches(host)) return null
+        if (host !in setOf("media.altilawat.com", "tilawatalharamain.com", "tilawatalharamain1.com", "haramain.smart-fingers.com", "archive.org") && !Regex("ia[0-9]{6}\\.us\\.archive\\.org").matches(host) && !Regex("[a-l]\\.top4top\\.io").matches(host)) return null
         return value.takeIf { u.path.lowercase().endsWith(".mp3") && mime.lowercase() in setOf("", "audio/mpeg", "audio/mp3") }
     }
     fun youtube(value: String, seconds: Long = 0): String? {

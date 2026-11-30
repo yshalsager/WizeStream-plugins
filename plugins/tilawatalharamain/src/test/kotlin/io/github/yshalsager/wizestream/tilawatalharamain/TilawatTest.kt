@@ -64,8 +64,8 @@ class TilawatTest {
         assertEquals(context.getPluginId(), manifest.getString("pluginId"))
         assertEquals(manifest.getString("name"), created.serviceInfo.name)
         assertEquals(54321, created.serviceId)
-        assertEquals(4, manifest.getInt("versionCode"))
-        assertEquals("0.1.3", manifest.getString("versionName"))
+        assertEquals(5, manifest.getInt("versionCode"))
+        assertEquals("0.1.4", manifest.getString("versionName"))
         assertEquals("2.0", manifest.getString("apiVersion"))
         assertEquals(1056000, manifest.getInt("minHostVersionCode"))
         assertEquals(24, manifest.getInt("minAndroidSdk"))
@@ -112,6 +112,26 @@ class TilawatTest {
         listOf("https://youtube.com.evil/embed/a88Q5oiRJkY", "https://user@youtube.com/embed/a88Q5oiRJkY", "https://youtube.com:8080/embed/a88Q5oiRJkY",
             "https://www.youtube.com/embed/a88Q5oiRJkY/extra", "https://youtu.be/short", "file:///embed/a88Q5oiRJkY").forEach { assertNull(TilawatUrls.youtube(it)) }
         assertEquals(TilawatUrls.ICON, TilawatUrls.image("https://evil.invalid/image.png"))
+    }
+    @Test fun `Top4Top MP3 shards support the older prayer without accepting arbitrary hosts or formats`() {
+        for (shard in 'a'..'l') assertNotNull(TilawatUrls.audio("https://$shard.top4top.io/file.mp3", "audio/mpeg"))
+        for (url in listOf("http://h.top4top.io/file.mp3", "https://h.top4top.io.evil/file.mp3", "https://user@h.top4top.io/file.mp3",
+            "https://h.top4top.io:8080/file.mp3", "https://evil.top4top.io/file.mp3", "https://m.top4top.io/file.mp3", "https://h.top4top.io/page.html")) {
+            assertNull(url, TilawatUrls.audio(url, "audio/mpeg"))
+        }
+        assertNull(TilawatUrls.audio("https://h.top4top.io/file.mp3", "text/html"))
+        for (video in listOf(false, true)) {
+            preferences.putBoolean("prefer_video", video)
+            val extractor = service.getStreamExtractor("${TilawatUrls.BASE}/prayers/19164").apply { fetchPage() }
+            val info = StreamInfo.getInfo(extractor)
+            assertEquals(service.serviceId, info.serviceId)
+            assertEquals(StreamType.AUDIO_STREAM, info.streamType)
+            assertEquals(MediaFormat.MP3, info.audioStreams.single().format)
+            assertEquals("https://h.top4top.io/m_29160vxhm8.mp3", info.audioStreams.single().content)
+            assertTrue(info.audioStreams.single().requestHeaders.isNullOrEmpty())
+            assertTrue(info.videoStreams.isEmpty())
+        }
+        assertTrue(downloader.requests.all { it.url().startsWith(TilawatUrls.BASE) })
     }
     @Test fun `home tabs parse separately and all four kiosks contain streams only without detail fanout`() {
         assertEquals(setOf("Recent — Makkah", "Random — Makkah", "Recent — Madinah", "Random — Madinah"), service.kioskList.availableKiosks)
