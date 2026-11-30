@@ -1,6 +1,6 @@
 # WizeStream plugins
 
-Native Kotlin plugins in one repository: one independently versioned `.ppp` per provider and one combined installation catalog. This is a port of the provider behavior in [grayjay-plugins](https://github.com/yshalsager/grayjay-plugins), not a JavaScript compatibility layer.
+Native Kotlin plugins in one repository: one independently versioned `.ppp` per provider and one combined installation catalog. The original provider plan ports behavior from [grayjay-plugins](https://github.com/yshalsager/grayjay-plugins), not its JavaScript runtime. Faqieh is an additional native API integration.
 
 ## First slice: QuranicAudio
 
@@ -20,6 +20,22 @@ The default audio search lists surah 1 per matching reciter; choose a surah filt
 **Status:** the first release, [v0.1.0](https://github.com/yshalsager/WizeStream-plugins/releases/tag/v0.1.0), is publicly available through the automated release workflow. The owner confirmed the five-feed/partial-playlist/playback-metadata build on Android 14/API 34, recalling WizeStream approximately 1.55, before the minimum-host change. The rebuilt 1.56.0+ candidate has not been device-tested; API-24, minified-host, profile/saved-state, and update compatibility remain unverified. The owner chose to keep the current setup without adding an emulator workflow. See [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md) for evidence and release setup. Native API 2.0, WizeStream **1.56.0+**, Android **7/API 24+** remain declared requirements.
 
 See [`PORTING_PLAN.md`](PORTING_PLAN.md) for all 25 providers and remaining work, especially nested YouTube/Mixlr content.
+
+## Faqieh: implemented, not yet released
+
+[`plugins/faqieh`](plugins/faqieh) adds a separate plugin, version `1 / 0.1.0`, using the public [Faqieh API](https://faqieh.com/api):
+
+- **Audio** and **Video** feeds, plus seven search modes: audio, video, speakers, channels, playlists, transcript audio, and transcript video. Queries shorter than three searchable characters return no results locally; empty catalog searches can browse collections. Continuations follow the API's returned page numbers, with its 100-page search boundary enforced.
+- Speakers and source channels expose **Tracks**, **Videos**, and **Playlists** tabs. Playlists are server-paginated and keep the API's total recording count rather than reporting the first page's size.
+- Audio mode prefers FAQieh's cached audio. Uncached YouTube recordings and video mode hand off to WizeStream's built-in YouTube service; use its normal audio/background playback controls when needed. No separate YouTube plugin or browser is required. Recordings without a supported playback source stay visible as unavailable; video requests with only cached audio are labelled audio-only.
+- Timestamped transcript search does not make a detail request for every result. Selecting a recording resolves its current metadata, then returns either the native cached-audio extractor or the owning YouTube extractor. Public Faqieh links and synthetic URLs preserve their selected mode and timestamp.
+- Cached-audio details expose SRT subtitle URLs from the official API. Browsing does not download transcripts; exports are requested by the player when used. YouTube handoff uses YouTube's details, attribution, history, and subtitles, not a merged Faqieh detail screen or seamless cached-audio/video switching.
+- **Prefer YouTube video**, a profile-bound Boolean setting, selects the default channel tab, playlist mode, and handling of shared links. Explicit Audio/Video feeds, tabs, and search filters retain their own modes.
+- A service-local, 16-response, five-minute metadata cache; fresh stream resolution; `Retry-After` cooldown on API rate limits; cached-only related items. Neither the provider nor ordinary CI needs an API key.
+
+**Scope:** bounded Mofied sessions are not included. Although that endpoint provides direct HLS/MP4 videos, its ordered reminders and active-time policy cannot be faithfully represented as an ordinary unbounded extractor feed. The standard recording API does not expose a general direct-video URL; this implementation uses its YouTube source when available. Full native playback and saved-state behavior remain unverified on Android.
+
+The icon is the website's actual symbol, adapted for host tinting; provenance and the unchanged SVG are under `plugins/faqieh/artwork/`. Artwork redistribution permission remains unreviewed. No Faqieh release has been published, and QuranicAudio's released version/bytes are unchanged. Its unsigned package is `plugins/faqieh/build/plugin/faqieh-1.ppp`.
 
 ## Toolchain and SDK
 
@@ -67,7 +83,9 @@ Ordinary plugin builds/tests remain standalone and never implicitly check out or
 mise run check                    # build-logic tests, then offline provider tests
 mise run test -- quranicaudio      # offline provider tests only
 mise run test-live -- quranicaudio # explicitly contacts QuranicAudio and a small media range
-mise run test-build               # isolated two-module native packaging/signing/catalog test
+mise run test -- faqieh           # Faqieh fixtures and native cross-service routing checks
+mise run test-live -- faqieh      # public API, cached-audio range, and one SRT export
+mise run test-build               # all providers plus a fixture; native packaging/signing/catalog test
 mise run build -- quranicaudio    # unsigned .ppp
 mise run build-all                # every implemented provider
 mise run prepare-upgrade-test     # disposable signed upgrade cases; fresh emulator only
@@ -82,7 +100,7 @@ plugins/quranicaudio/build/plugin/quranicaudio-1.ppp
 
 The archive contains the manifest, plugin classes/resources, license notices, and `classes.dex`, but no host-provided libraries. It is not independently installable on a released host without a matching signed catalog entry.
 
-Offline tests cover URL boundaries, JSON parsing, all five feeds and their independent pagination (including availability changes and cache eviction between pages), search/filter modes, channels/tabs, full and partial playlists, continuation serialization, cache/profile isolation, metadata failures/retries, and playback during a pending metadata request. Build-logic tests sign two temporary fixture packages, aggregate their catalog, remove stale staging artifacts, and reject invalid manifests, duplicate identities, tampering, and mismatched signing keys. `mise run test-build` additionally exercises the actual Gradle tasks with two native modules in a temporary workspace, including D8, persistent test-key reuse, and stale catalog cleanup; it needs the exported SDK and Android platform. These fixture packages/keys are not published.
+Offline tests cover URL boundaries, JSON parsing, all five feeds and their independent pagination (including availability changes and cache eviction between pages), search/filter modes, channels/tabs, full and partial playlists, continuation serialization, cache/profile isolation, metadata failures/retries, and playback during a pending metadata request. Build-logic tests sign two temporary fixture packages, aggregate their catalog, remove stale staging artifacts, and reject invalid manifests, duplicate identities, tampering, and mismatched signing keys. `mise run test-build` additionally exercises the actual Gradle tasks with every included provider plus a duplicate fixture in a temporary workspace, including D8, persistent test-key reuse, and stale catalog cleanup; it needs the exported SDK and Android platform. These fixture packages/keys are not published.
 
 ## Signing and installation
 

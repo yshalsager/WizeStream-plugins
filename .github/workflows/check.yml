@@ -20,7 +20,7 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Offline checks
         run: nice -n 10 mise run check
-      - name: Native two-module packaging and signing integration
+      - name: Native multi-module packaging and signing integration
         run: nice -n 10 mise run test-build
       - name: Build unsigned providers and disposable upgrade cases
         run: |

@@ -11,6 +11,12 @@
 - Rebuilt candidate: `build/repo/quranicaudio-1.ppp`, SHA-256 `1a19a12af13be074a7af2d2d506cbadcb378b300b4ff0da9af87400455120dfe`. Its signature and publisher were verified independently; only `plugin.json` differs inside the archive. Device acceptance is **unverified**. The previous package and matching catalog are preserved under `build/acceptance/3a77ac8a77ea4021e5fe426ac26b91658f06394d737a7a701d2299ce975abeb5/`.
 - The owner chose to retain the current setup rather than add an API-24 emulator workflow. No physical phone or another session's emulator was accessed. Automated releases do not claim these missing runtime checks passed.
 
+## Faqieh implementation (not released)
+
+- A separate `:faqieh` provider, version `1 / 0.1.0`, is implemented with offline fixtures, an opt-in live API/cached-audio/SRT check, and D8 packaging. Audio/Video feeds, speaker/channel/playlist browsing, and timestamped transcript search use the public API; YouTube-backed playback uses the host's built-in service.
+- No new release tag or signed catalog has been published. The public `v0.1.0` catalog still contains only QuranicAudio. Building both modules reproduces QuranicAudio's published package SHA-256 `1a19a12af13be074a7af2d2d506cbadcb378b300b4ff0da9af87400455120dfe`.
+- Faqieh's artwork redistribution permission, actual Android audio/video playback, YouTube handoff/cold-link behavior, saved-state/profile restoration and production-identity updates remain unverified. Bounded Mofied sessions are out of scope for this first implementation; do not claim native Mofied session playback or seamless cached-audio/YouTube-video switching.
+
 ## One-time GitHub setup (owner action)
 
 1. CI exports the SDK from pristine upstream **WizeStream v1.56.0**, commit **`f219fa1880997de913b534dd59ba39a07d4c56e2`**, pinned in `SDK_COMMIT`, and caches only the JAR. `SDK.sha256` is checked on cache hits and fresh builds. No SDK hosting or URL variable is required. Normal plugin development remains standalone; changing the SDK pin requires a reviewed clean export and checksum update.
@@ -90,7 +96,7 @@ The following are follow-up checks, **not automated release gates or claims of s
 - [ ] Reopen saved history and playlist entries and verify provider identity, names, and URLs.
 - [ ] In a fresh test instance, verify disposable same-key upgrades preserve content/settings and wrong-publisher upgrades are rejected without losing state.
 - [ ] Before production updates, separately verify a properly versioned production-identity update in an isolated instance; disposable-key tests do not prove that update path.
-- [ ] Once two real providers exist, verify updating one leaves the other installed and unchanged. The two-module build fixture proves packaging isolation, not installed runtime behavior.
+- [ ] Once two real providers exist, verify updating one leaves the other installed and unchanged. The multi-module build fixture proves packaging isolation, not installed runtime behavior.
 
 | Candidate/QA case | Plugin SHA-256 | Host version / APK SHA-256 | Android API | Checks and result |
 | --- | --- | --- | --- | --- |

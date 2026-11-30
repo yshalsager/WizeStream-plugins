@@ -27,7 +27,7 @@ gradle ":${usage_plugin}:pluginPackage"
 '''
 
 [tasks.test-build]
-description = "Exercise two native modules, signing, and combined catalog staging in isolation"
+description = "Exercise all native providers plus a fixture, signing, and catalog staging in isolation"
 run = "gradle -p buildSrc --max-workers=2 repositoryBuildTest"
 
 [tasks.build-all]

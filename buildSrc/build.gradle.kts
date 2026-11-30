@@ -19,7 +19,7 @@ kotlin { jvmToolchain(21) }
 tasks.named<Test>("test") { exclude("**/RepositoryBuildTest.class") }
 tasks.register<Test>("repositoryBuildTest") {
     group = "verification"
-    description = "Opt-in two-module native packaging/signing/catalog integration"
+    description = "Opt-in native packaging/signing/catalog integration for all providers plus a fixture"
     testClassesDirs = sourceSets.test.get().output.classesDirs
     classpath = sourceSets.test.get().runtimeClasspath
     include("**/RepositoryBuildTest.class")

@@ -1,0 +1,117 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+package io.github.yshalsager.wizestream.faqieh
+
+import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.StreamingService
+import org.schabi.newpipe.extractor.comments.CommentsExtractor
+import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
+import org.schabi.newpipe.extractor.exceptions.ExtractionException
+import org.schabi.newpipe.extractor.exceptions.ParsingException
+import org.schabi.newpipe.extractor.kiosk.KioskList
+import org.schabi.newpipe.extractor.linkhandler.LinkHandler
+import org.schabi.newpipe.extractor.linkhandler.LinkHandlerFactory
+import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
+import org.schabi.newpipe.extractor.linkhandler.ListLinkHandlerFactory
+import org.schabi.newpipe.extractor.linkhandler.SearchQueryHandler
+import org.schabi.newpipe.extractor.linkhandler.SearchQueryHandlerFactory
+import org.schabi.newpipe.extractor.plugin.PluginPreferences
+import org.schabi.newpipe.extractor.search.filter.Filter
+import org.schabi.newpipe.extractor.search.filter.FilterGroup
+import org.schabi.newpipe.extractor.search.filter.FilterItem
+import org.schabi.newpipe.extractor.suggestion.SuggestionExtractor
+
+class FaqiehService(id: Int, private val preferences: PluginPreferences) :
+    StreamingService(id, "Faqieh", listOf(ServiceInfo.MediaCapability.AUDIO, ServiceInfo.MediaCapability.VIDEO)) {
+    internal val api = FaqiehApi()
+    internal val preferVideo get() = preferences.getBoolean("prefer_video")
+    private val searchHandler = FaqiehSearchHandler()
+
+    override fun getBaseUrl() = FaqiehUrls.BASE
+    override fun getStreamLHFactory() = object : LinkHandlerFactory() {
+        override fun onAcceptUrl(url: String) = FaqiehUrls.ref(url)?.kind == "media"
+        override fun getId(url: String) = FaqiehUrls.ref(url, preferVideo)?.takeIf { it.kind == "media" }?.key
+            ?: throw ParsingException("Unsupported Faqieh recording URL")
+        override fun getUrl(id: String) = FaqiehUrls.fromKey(id).takeIf { it.kind == "media" }?.url
+            ?: throw ParsingException("Invalid Faqieh recording ID")
+    }
+    override fun getChannelLHFactory() = FaqiehListHandler(this, setOf("speakers", "channels"))
+    override fun getChannelTabLHFactory() = FaqiehTabHandler(this)
+    override fun getPlaylistLHFactory() = FaqiehListHandler(this, setOf("playlists"))
+    override fun getSearchQHFactory(): SearchQueryHandlerFactory = searchHandler
+    override fun getSearchExtractor(handler: SearchQueryHandler) = FaqiehSearchExtractor(this, handler)
+    override fun getChannelExtractor(handler: ListLinkHandler) = FaqiehChannelExtractor(this, handler)
+    override fun getChannelTabExtractor(handler: ListLinkHandler) = FaqiehChannelTabExtractor(this, handler)
+    override fun getPlaylistExtractor(handler: ListLinkHandler) = FaqiehPlaylistExtractor(this, handler)
+    override fun getStreamExtractor(handler: LinkHandler): org.schabi.newpipe.extractor.stream.StreamExtractor {
+        val ref = FaqiehUrls.fromKey(handler.id)
+        // Cold public/transcript links need metadata before choosing the owning extractor.
+        val row = try { api.detail(ref, NewPipe.getDownloader(), fresh = true) } catch (error: java.io.IOException) {
+            throw ExtractionException("Cannot load Faqieh recording", error)
+        }
+        val youtube = if (row.getBoolean("source_available", true)) FaqiehUrls.youtube(row.getString("source_url", null), ref.seconds) else null
+        if ((ref.video || FaqiehUrls.file(row.getString("audio_url", null)) == null) && youtube != null) {
+            return NewPipe.getService("YouTube").getStreamExtractor(youtube)
+        }
+        if (FaqiehUrls.file(row.getString("audio_url", null)) == null) {
+            throw ContentNotAvailableException("Faqieh has no cached audio or supported YouTube source for this recording")
+        }
+        return FaqiehStreamExtractor(this, handler, row)
+    }
+    override fun getSuggestionExtractor() = object : SuggestionExtractor(this) {
+        override fun suggestionList(query: String): List<String> {
+            if (!searchable(query) || query.length > 500) return emptyList()
+            val body = api.get("/search", mapOf("q" to query, "types" to "speakers,media"), NewPipe.getDownloader()).getObject("data")
+            return listOf("speakers", "media").flatMap { body.getObject(it).rows("results") }.map { it.label() }.distinct().take(10)
+        }
+    }
+    override fun getKioskList() = KioskList(this).apply {
+        listOf("Audio", "Video").forEach { name ->
+            val factory = object : ListLinkHandlerFactory() {
+                override fun onAcceptUrl(url: String) = url == "faqieh://home/${name.lowercase()}"
+                override fun getId(url: String) = if (onAcceptUrl(url)) name else throw ParsingException("Invalid Faqieh feed URL")
+                override fun getUrl(id: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?): String {
+                    if (id != name) throw ParsingException("Invalid Faqieh feed ID")
+                    return "faqieh://home/${name.lowercase()}"
+                }
+            }
+            addKioskEntry({ _, _, _ -> FaqiehKioskExtractor(this@FaqiehService, factory.fromId(name), name) }, factory, name)
+        }
+        setDefaultKiosk("Audio")
+    }
+    override fun getCommentsLHFactory(): ListLinkHandlerFactory? = null
+    override fun getCommentsExtractor(handler: ListLinkHandler): CommentsExtractor = throw ExtractionException("Faqieh does not provide comments")
+    override fun getSubscriptionExtractor() = null
+}
+
+open class FaqiehListHandler(private val provider: FaqiehService, private val kinds: Set<String>) : ListLinkHandlerFactory() {
+    override fun onAcceptUrl(url: String) = FaqiehUrls.ref(url)?.kind in kinds
+    override fun getId(url: String) = FaqiehUrls.ref(url, provider.preferVideo)?.takeIf { it.kind in kinds }?.key
+        ?: throw ParsingException("Unsupported Faqieh collection URL")
+    override fun getUrl(id: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?) =
+        FaqiehUrls.fromKey(id).takeIf { it.kind in kinds }?.url ?: throw ParsingException("Invalid Faqieh collection ID")
+}
+
+class FaqiehTabHandler(provider: FaqiehService) : FaqiehListHandler(provider, setOf("speakers", "channels")) {
+    override fun getUrl(id: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?): String {
+        val tab = contentFilter.orEmpty().firstOrNull()?.name ?: "tracks"
+        if (tab !in FaqiehUrls.tabs) throw ParsingException("Unsupported Faqieh tab")
+        return "${super.getUrl(id, emptyList(), emptyList())}#$tab"
+    }
+    override fun fromUrl(url: String, baseUrl: String): ListLinkHandler {
+        if (!onAcceptUrl(url)) throw ParsingException("Unsupported Faqieh tab URL")
+        val filters = listOf(FilterItem(-1, FaqiehUrls.uri(url)?.fragment ?: "tracks"))
+        return ListLinkHandler(url, getUrl(getId(url), filters, emptyList()), getId(url), filters, emptyList())
+    }
+}
+
+internal class FaqiehSearchHandler : SearchQueryHandlerFactory() {
+    private val modes = arrayOf("Audio", "Video", "Speakers", "Channels", "Playlists", "Transcript audio", "Transcript video")
+        .mapIndexed { index, name -> FilterItem(index, name) }.toTypedArray()
+    override fun getUrl(query: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?): String {
+        val mode = contentFilter.orEmpty().firstOrNull()?.identifier ?: 0
+        if (mode !in modes.indices || query.length > 500) throw ParsingException("Invalid Faqieh search")
+        return "faqieh://search?q=${FaqiehUrls.encode(query)}&mode=$mode"
+    }
+    override fun getAvailableContentFilter(): Filter = Filter.Builder(arrayOf(FilterGroup(0, "Content", true, modes))).build()
+    override fun getFilterItem(filterId: Int): FilterItem? = modes.getOrNull(filterId)
+}

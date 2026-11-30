@@ -1,0 +1,25 @@
+{
+  "pluginId": "io.github.yshalsager.wizestream.faqieh",
+  "name": "Faqieh",
+  "versionCode": 1,
+  "versionName": "0.1.0",
+  "host": "wizestream",
+  "apiVersion": "2.0",
+  "icon": "icon.png",
+  "minHostVersionCode": 1056000,
+  "minAndroidSdk": 24,
+  "requiredCapabilities": ["profile-preferences"],
+  "author": "yshalsager",
+  "entryClass": "io.github.yshalsager.wizestream.faqieh.FaqiehPlugin",
+  "description": "Faqieh recordings, speakers, channels, playlists and timestamped transcript search. Cached audio plays natively; video and uncached YouTube recordings use the built-in YouTube service. Bounded Mofied viewing sessions are not included.",
+  "issueUrl": "https://github.com/yshalsager/WizeStream-plugins/issues",
+  "settings": [
+    {
+      "key": "prefer_video",
+      "type": "boolean",
+      "title": "Prefer YouTube video",
+      "summary": "Open channel/playlist recordings and shared links through YouTube when available. The Audio and Video feeds and search filters select their own mode. YouTube handoff uses YouTube details, history and playback controls.",
+      "default": false
+    }
+  ]
+}

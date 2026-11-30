@@ -1,0 +1,1 @@
+Faqieh artwork comes from https://faqieh.com/icon.svg. The provider icon preserves the original symbol's geometry with its background removed for host tinting. Artwork rights remain with the original rights holder; the plugin's source-code license does not relicense the artwork. Redistribution permission has not been independently established.

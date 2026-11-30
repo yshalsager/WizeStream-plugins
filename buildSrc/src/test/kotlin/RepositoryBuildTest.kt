@@ -10,7 +10,7 @@ import org.junit.rules.TemporaryFolder
 class RepositoryBuildTest {
     @get:Rule val temporary = TemporaryFolder()
 
-    @Test fun `real Gradle tasks sign two modules without colliding or retaining stale packages`() {
+    @Test fun `real Gradle tasks sign all providers plus a fixture without collisions or stale packages`() {
         val source = File(System.getProperty("repositoryRoot"))
         val workspace = temporary.newFolder("workspace")
         listOf("buildSrc", "plugins", "LICENSES").forEach { directory ->
@@ -49,7 +49,13 @@ class RepositoryBuildTest {
         assertFalse(File(repo, "stale.ppp").exists())
         @Suppress("UNCHECKED_CAST")
         val entries = PluginRepository.readJson(File(repo, "index.json"))["plugins"] as List<Map<String, Any?>>
-        assertEquals(setOf("quranicaudio-1.ppp", "catalog-fixture-1.ppp"), entries.map { it["package"] }.toSet())
+        val expectedPackages = File(workspace, "plugins").listFiles().orEmpty().filter {
+            File(it, "src/main/resources/plugin.json").isFile
+        }.map { provider ->
+            val providerManifest = PluginRepository.readJson(File(provider, "src/main/resources/plugin.json"))
+            "${provider.name}-${providerManifest["versionCode"]}.ppp"
+        }.toSet()
+        assertEquals(expectedPackages, entries.map { it["package"] }.toSet())
         entries.forEach { PluginRepository.verify(it, File(repo, it["package"] as String)) }
         val qa = File(workspace, "build/qa/upgrade")
         val versions = listOf("baseline", "upgrade", "wrong-publisher").map { case ->

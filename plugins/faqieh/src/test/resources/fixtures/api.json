@@ -1,0 +1,41 @@
+{
+  "media": [
+    {
+      "id": 1, "title": "الصلاة والذكر", "description": "درس صوتي", "platform": "youtube", "platform_id": "Q6Z2-dDd4-g",
+      "url": "https://faqieh.com/ar/media/1", "source_url": "https://www.youtube.com/watch?v=Q6Z2-dDd4-g",
+      "audio_url": "https://files.faqieh.com/cached-audio", "has_audio": true, "has_transcript": true,
+      "duration": 162, "source_available": true, "published_at": "2026-01-01T00:00:00Z",
+      "thumbnail_urls": {"thumb": "https://files.faqieh.com/thumbnail"},
+      "speakers": [{"id": 10, "name": "الشيخ الأول"}],
+      "channels": [{"id": 20, "name": "القناة الأولى", "source_url": "https://www.youtube.com/channel/UC8nAV4o7-nyQOgZCdHLA_rw"}],
+      "playlists": [{"id": 30, "title": "سلسلة الصلاة"}],
+      "transcripts": [{"language": "ar", "segments_count": 8, "download_urls": {"srt": "https://evil.invalid/ignored.srt"}}]
+    },
+    {
+      "id": 2, "title": "الصلاة والقراءة", "platform": "youtube", "source_url": "https://www.youtube.com/watch?v=0dF7S3nbxDY",
+      "audio_url": null, "has_audio": false, "duration": 109, "source_available": true,
+      "speakers": [{"id": 10, "name": "الشيخ الأول"}], "channels": [], "playlists": []
+    },
+    {
+      "id": 3, "title": "تسجيل غير متاح", "platform": "faqieh", "source_url": "https://faqieh.com/ar/media/3",
+      "audio_url": null, "has_audio": false, "duration": null, "source_available": false,
+      "speakers": [], "channels": [], "playlists": []
+    },
+    {
+      "id": 4, "title": "التسجيل التالي", "platform": "youtube", "source_url": "https://www.youtube.com/watch?v=Q6Z2-dDd4-g",
+      "audio_url": "https://files.faqieh.com/next-audio", "has_audio": true, "duration": 200,
+      "speakers": [{"id": 10, "name": "الشيخ الأول"}], "channels": [], "playlists": []
+    }
+  ],
+  "speakers": [{"id": 10, "name": "الشيخ الأول", "bio": "تعريف بالشيخ", "media_count": 4,
+    "image_urls": {"thumb": "https://files.faqieh.com/speaker"}}],
+  "channels": [{"id": 20, "name": "القناة الأولى", "description": "قناة الدروس", "media_count": 4,
+    "profile_urls": {"thumb": "https://files.faqieh.com/channel"}}],
+  "playlists": [{"id": 30, "title": "سلسلة الصلاة", "media_count": 4,
+    "speakers": [{"id": 10, "name": "الشيخ الأول"}], "channels": [],
+    "thumbnail_urls": {"thumb": "https://files.faqieh.com/playlist"}}],
+  "transcript_results": [
+    {"id": 100, "medium_id": 1, "medium_title": "الصلاة والذكر", "content": "فضل الصلاة", "start_time": 42.75, "end_time": 51, "formatted_timestamp": "00:42"},
+    {"id": 101, "medium_id": 2, "medium_title": "الصلاة والقراءة", "content": "صفة القراءة", "start_time": 15, "end_time": 20, "formatted_timestamp": "00:15"}
+  ]
+}
