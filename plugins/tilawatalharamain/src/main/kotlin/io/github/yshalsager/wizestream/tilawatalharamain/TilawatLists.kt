@@ -40,7 +40,11 @@ internal fun TilawatService.track(row: TilawatRow, ref: TilawatUrls.Ref) = Strea
     thumbnailUrl = row.image
     duration = -1
     uploaderName = row.author.ifBlank { "Tilawat Al Haramain" }
-    uploaderUrl = ref.copy(path = "/", type = "site", seconds = 0).url
+    uploaderUrl = when {
+        row.author.isBlank() -> ref.copy(path = "/", type = "site", seconds = 0).url
+        row.path.startsWith("/quran/") -> ref.copy(path = row.path, type = "reciter", seconds = 0).url // shortcut: follow/unfollow on the opened page until host menus resolve aliases.
+        else -> ""
+    }
 }
 internal fun TilawatService.channel(row: TilawatRow, ref: TilawatUrls.Ref) = ChannelInfoItem(serviceId,
     ref.copy(path = row.path, type = "site", seconds = 0).url, row.name).apply {

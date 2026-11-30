@@ -21,6 +21,7 @@ internal object TilawatUrls {
         val kind get() = when {
             type == "feed" -> "feed"
             type == "playlist" -> "playlist"
+            type == "reciter" -> "channel"
             recording.matches(path) -> "recording"
             else -> "channel"
         }
@@ -46,7 +47,7 @@ internal object TilawatUrls {
             u.rawAuthority !in listOf(u.host, "${u.host}:${if (u.scheme == "http") 80 else 443}")) null else {
             val type = when {
                 u.scheme in setOf("https", "http") && u.host == "tilawatalharamain.com" -> "site"
-                u.scheme == "tilawatalharamain" && u.port == -1 && u.host in listOf("site", "playlist", "feed") -> u.host
+                u.scheme == "tilawatalharamain" && u.port == -1 && u.host in listOf("site", "playlist", "feed", "reciter") -> u.host
                 else -> "invalid"
             }
             var path = u.path.ifEmpty { "/" }
@@ -55,6 +56,7 @@ internal object TilawatUrls {
             val valid = when (type) {
                 "site" -> path == "/" || path.removePrefix("/") in sections || recording.matches(path) || category.matches(path)
                 "playlist" -> category.matches(path)
+                "reciter" -> recording.matches(path) && path.startsWith("/quran/")
                 "feed" -> path in listOf("/recent", "/random")
                 else -> false
             }

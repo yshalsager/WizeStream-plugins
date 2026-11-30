@@ -10,6 +10,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.NewPipe
+import org.schabi.newpipe.extractor.channel.ChannelInfo
 import org.schabi.newpipe.extractor.channel.ChannelInfoItem
 import org.schabi.newpipe.extractor.downloader.CancellableCall
 import org.schabi.newpipe.extractor.downloader.Downloader
@@ -71,6 +72,13 @@ class TilawatLiveTest {
         assertEquals(24, playlist.getPage(playlist.initialPage.nextPage).items.size)
         val reciterParent = service.getChannelExtractor("${TilawatUrls.BASE}/quran/c/68").apply { fetchPage() }
         assertEquals(listOf("channels"), reciterParent.tabs.map { it.contentFilters.single().name })
+        val badr = service.getChannelExtractor("${TilawatUrls.BASE}/quran/c/52").apply { fetchPage() }
+        val badrTrack = badr.initialPage.items.first { it.uploaderName == "بدر التركي" }
+        val openedReciter = ChannelInfo.getInfo(service, badrTrack.uploaderUrl)
+        assertTrue(openedReciter.errors.isEmpty())
+        assertEquals("/quran/c/52", TilawatUrls.requireRef(openedReciter.url).path)
+        assertTrue(openedReciter.name.contains("بدر التركي"))
+        assertTrue(openedReciter.relatedItems.isNotEmpty())
         val audio = service.getStreamExtractor("${TilawatUrls.BASE}/q/1?mode=audio&t=1").apply { fetchPage() }
         val info = StreamInfo.getInfo(audio)
         assertEquals(service.serviceId, info.serviceId)

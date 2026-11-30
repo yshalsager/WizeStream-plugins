@@ -2,7 +2,7 @@
 
 ## Scope and resolved transport findings
 
-The module is registered as `:tilawatalharamain`, version `3 / 0.1.2`, with only implemented native extractors. The initial prototype stopped on the host redirect contract. Following explicit authorization for a provider-private standard HTTPS transport and disposable test keys/certificates, it now uses `TilawatHttpsTransport` for site pages/forms, not the host downloader. No host/SDK changes or new dependencies were made.
+The module is registered as `:tilawatalharamain`, version `4 / 0.1.3`, with only implemented native extractors. The initial prototype stopped on the host redirect contract. Following explicit authorization for a provider-private standard HTTPS transport and disposable test keys/certificates, it now uses `TilawatHttpsTransport` for site pages/forms, not the host downloader. No host/SDK changes or new dependencies were made.
 
 Verified against the clean read-only host checkout at `f219fa1880997de913b534dd59ba39a07d4c56e2`:
 
@@ -17,7 +17,17 @@ Streaming bodies are capped at 4,000,000 bytes; connect/read timeouts, an elapse
 
 Required `lase` cookie liveness/applicability is checked before every uncached data request; missing/deleted/expired cookies cause that mosque's bootstrap/selection to be renewed before the GET, avoiding silent default-Makkah data. XSRF alone is insufficient. 419 renewal remains bounded to one retry. Opaque/missing-host URLs reject safely; local Arabic suggestions/collection matching normalize variants without altering server search form text.
 
-## Version 3: clear city/section navigation
+## Version 4: recording-card reciter navigation
+
+The owner reported that clicking **بدر التركي** opened **تصفح مكة**. Recording-card `uploaderName` contained the real reciter but `uploaderUrl` unconditionally referenced the generic city root. Quran cards now emit a strict recording-backed `reciter` channel reference; on opening, a shared channel/tab resolver reads the recording's actual Quran-category breadcrumb and returns the canonical collection handler. This avoids guessed reciter IDs, per-row metadata fanout, and duplicate per-surah subscriptions. Other named authors without a supported real destination are no longer linked to the root. Missing/foreign-section collection metadata fails clearly rather than falling back to the city page.
+
+Ordinary public HTTPS probes confirmed `/quran/4517` links to **المصحف المرتل للشيخ بدر التركي** at `/quran/c/52`. The expanded production-transport live test opens Badr's listing author link and verifies that exact canonical page, name, populated recordings and clean SDK metadata. `/tmp/wizestream-tilawat-v4-check.log` records **38 offline tests** (31 provider + 7 transport), the live check, root check and D8 packages passing. Regressions cover search-card serialization, no listing detail fanout, canonical convergence across surahs, preference/city preservation, direct tab restoration, unsupported author links and missing-parent failure. Existing recording URLs/feed IDs/TLS/source-routing policies remain unchanged.
+
+Independent review found a stock-host limitation: recording-card subscription menu state looks up the raw alias URL locally (`InfoItemDialog` / `StreamSubscriptionActions.isSubscribed`), while following stores the canonical collection URL. It can therefore offer Subscribe even when the real collection is followed. The documented workaround is to use Follow/Unfollow on the opened canonical collection page; no host edits or per-row metadata fanout are introduced. This is a known compatibility limit, not a claim that card-menu subscription state is verified correct.
+
+Version-4 package SHA-256: `1afac57fd45f34c34d7964f8a27a0d7deedbe10c49cc632c6fb2776cd8d4b66e`. Version 4 has not been device-retested; previously saved queue/playlist uploader URLs are not rewritten. Prior test bundles remain preserved, no phone was accessed or data reset, and no public release was made.
+
+## Version 3: clear city/section navigation (historical)
 
 The owner reported version 2 working, then approved two primary city browse pages with all four sections. Version 3 (`3 / 0.1.2`) exposes **تصفح مكة** and **تصفح المدينة**, followed by all eight explicitly city-labeled section shortcuts in MP3 Related. Each city's native Channels tab lists **المصاحف والقراء**, **الفروض**, **التراويح**, **المنوعات**, in that order. City and section pages can be followed/pinned as Channel home tabs; automatic directory kiosks or automatic home configuration are not claimed. Existing four recording feeds, URLs, source hierarchy, captured modes and TLS policy are unchanged. Browse order is separate from the stable 101–104 search section IDs; old section-name query aliases remain supported.
 

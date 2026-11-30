@@ -1,6 +1,6 @@
 # Tilawat Al Haramain — native provider, unpublished
 
-Plugin ID `io.github.yshalsager.wizestream.tilawatalharamain`, version `3 / 0.1.2`, entry `TilawatAlHaramainPlugin`. Registered in `settings.gradle.kts`. Requires WizeStream 1.56.0+ (host 1056000 / native API 2.0), Android 7/API 24+. No API key, browser, JavaScript runtime, or separate YouTube plugin is needed. See [`VALIDATION.md`](VALIDATION.md) for measured coverage, commands and remaining gaps. This is an unpublished test implementation, not a released package or device-playback approval.
+Plugin ID `io.github.yshalsager.wizestream.tilawatalharamain`, version `4 / 0.1.3`, entry `TilawatAlHaramainPlugin`. Registered in `settings.gradle.kts`. Requires WizeStream 1.56.0+ (host 1056000 / native API 2.0), Android 7/API 24+. No API key, browser, JavaScript runtime, or separate YouTube plugin is needed. See [`VALIDATION.md`](VALIDATION.md) for measured coverage, commands and remaining gaps. This is an unpublished test implementation, not a released package or device-playback approval.
 
 ## Clear main entries
 
@@ -14,6 +14,14 @@ Two primary browse pages: **تصفح مكة** and **تصفح المدينة**. E
 Open any MP3 recording's **Related** list: both city pages appear first among the browse cards, followed by all eight city-specific section shortcuts. Follow either city page (or any individual section), then add it using the host's **Channel** home-tab chooser. Move the two city tabs before Recent/Random if desired. Keep **Channels** tabs enabled. These are native browse channels, not fake recordings: the plugin cannot automatically insert directory pages into the host's recording-only kiosk menu or configure your home tabs.
 
 Alternatively open `https://tilawatalharamain.com/?mosque=makkah` or `https://tilawatalharamain.com/?mosque=madinah` inside WizeStream. Existing URLs and saved search section IDs are unchanged. Browsing roots/building all ten shortcuts is local; it does not crawl the site. Reciter/category hierarchy is preserved, not flattened into an invented universal reciter index. Direct section shortcuts and headers include the city name; old section-name searches remain supported.
+
+## Reciter name links
+
+Quran recording cards no longer attach a named reciter to the generic city root. Their `tilawatalharamain://reciter/quran/ID` link resolves the clicked recording's real Quran-category breadcrumb only when opened, then returns an ordinary canonical collection page. Follow/pin URLs therefore use the real collection rather than creating one subscription per surah. Mode and city are retained, and listing construction makes no per-recording detail requests. Badr al-Turki's confirmed source collection is `/quran/c/52` (for example recording `/quran/4517`).
+
+**Subscription-menu limitation:** the host's recording-card long-press menu checks its raw uploader URL without resolving it. After following the canonical collection it can still offer Subscribe on an alias-bearing card. Use **Follow/Unfollow on the opened collection page**; canonical page subscription controls use the real URL. Fixing raw card-menu state would require host alias support or eager per-card metadata requests, neither included here.
+
+Where other sections supply a plain reciter name but no trustworthy reciter destination, the name stays visible without a misleading root link; their year/group breadcrumbs are not invented as reciter pages. Missing Quran collection metadata produces a clear unavailable error, not a city-root fallback. Old queue/playlist cards can retain their previously saved uploader URL: reload the feed/search/collection after installing this update. No uninstall/reset is needed.
 
 ## Native navigation and playback
 
@@ -55,6 +63,6 @@ Known limits: website HTML/form changes can require a parser update; Collections
 
 ## Local artifacts and checks
 
-Unsigned output: `plugins/tilawatalharamain/build/plugin/tilawatalharamain-3.ppp`. Version 3 adds the clear city/section entries while retaining version 2's Android hostname-aware TLS fix. The owner reported version 2 working; that is not an enumerated playback/pinning/restore receipt. Version 3 installs in place with the same publisher, without uninstall or data reset, and still needs device retesting. The public repository catalog is unchanged. Delivered test bundles can carry a catalog signed with the existing publisher. Full buildSrc/native catalog tests sign only disposable fixtures in their temporary workspaces, never production keys.
+Unsigned output: `plugins/tilawatalharamain/build/plugin/tilawatalharamain-4.ppp`. Version 4 fixes Quran reciter-name navigation, retaining version 3's city/section entries and version 2's Android hostname-aware TLS fix. The owner reported version 2 working; that is not an enumerated playback/pinning/restore receipt. Version 4 installs in place with the same publisher, without uninstall or data reset, and still needs device retesting. The public repository catalog is unchanged. Delivered test bundles can carry a catalog signed with the existing publisher. Full buildSrc/native catalog tests sign only disposable fixtures in their temporary workspaces, never production keys.
 
 Run serially with `JAVA_TOOL_OPTIONS=-XX:ActiveProcessorCount=2`, `ANDROID_HOME=/home/yshalsager/Android/Sdk`, `nice -n 10 gradle --max-workers=2` and suffixes `:tilawatalharamain:test`, opt-in `:tilawatalharamain:liveTest`, `check`, `-p buildSrc test`, `-p buildSrc repositoryBuildTest`, and `pluginPackages`. No host/SDK changes or device access are needed for these JVM/packaging checks.

@@ -84,6 +84,8 @@ internal class FixtureDownloader : Downloader(), TilawatTransport {
             "/quran/c/61" -> if (manyTracks) fixture("leaf").substringBefore("<ul>") + "<ul>" + (1..if (changeList) 49 else 50).joinToString("") {
                 "<li class='item media'><a href='/quran/$it'><h6>Fixture track $it<br><span class='text-muted'>Fixture reciter</span></h6></a></li>"
             } + "</ul>" else fixture("leaf")
+            "/quran/c/52" -> fixture("badr")
+            "/quran/4517", "/quran/5206" -> fixture("badr-detail")
             "/quran/1" -> fixture("detail")
             "/prayers/37322" -> fixture("latest")
             else -> fixture("empty")

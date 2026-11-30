@@ -38,8 +38,17 @@ class TilawatService internal constructor(id: Int, private val preferences: Plug
     override fun getChannelTabLHFactory() = TilawatTabHandler(this)
     override fun getSearchQHFactory(): SearchQueryHandlerFactory = searchHandler
     override fun getSearchExtractor(handler: SearchQueryHandler) = TilawatSearchExtractor(this, handler)
-    override fun getChannelExtractor(handler: ListLinkHandler) = TilawatChannelExtractor(this, handler)
-    override fun getChannelTabExtractor(handler: ListLinkHandler) = TilawatTabExtractor(this, handler)
+    override fun getChannelExtractor(handler: ListLinkHandler) = TilawatChannelExtractor(this, resolveReciter(handler, channelLHFactory))
+    override fun getChannelTabExtractor(handler: ListLinkHandler) = TilawatTabExtractor(this, resolveReciter(handler, channelTabLHFactory))
+    private fun resolveReciter(handler: ListLinkHandler, factory: ListLinkHandlerFactory): ListLinkHandler {
+        val ref = TilawatUrls.requireRef(handler.id)
+        if (ref.type != "reciter") return handler
+        // Listing authors are plain text; resolve the real collection only when its link is opened.
+        val parent = api.page(ref.copy(type = "site")).parent?.takeIf { it.path.startsWith("/quran/c/") }
+            ?: throw ContentNotAvailableException("This recording has no public reciter collection")
+        val url = ref.copy(path = parent.path, type = "site", seconds = 0).url
+        return factory.fromQuery(url, handler.contentFilters, handler.sortFilter)
+    }
     override fun getPlaylistExtractor(handler: ListLinkHandler) = TilawatPlaylistExtractor(this, handler)
     override fun getStreamExtractor(handler: LinkHandler): org.schabi.newpipe.extractor.stream.StreamExtractor {
         val ref = TilawatUrls.requireRef(handler.id)

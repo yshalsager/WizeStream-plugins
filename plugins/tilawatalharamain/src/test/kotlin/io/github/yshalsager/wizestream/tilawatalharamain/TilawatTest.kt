@@ -64,8 +64,8 @@ class TilawatTest {
         assertEquals(context.getPluginId(), manifest.getString("pluginId"))
         assertEquals(manifest.getString("name"), created.serviceInfo.name)
         assertEquals(54321, created.serviceId)
-        assertEquals(3, manifest.getInt("versionCode"))
-        assertEquals("0.1.2", manifest.getString("versionName"))
+        assertEquals(4, manifest.getInt("versionCode"))
+        assertEquals("0.1.3", manifest.getString("versionName"))
         assertEquals("2.0", manifest.getString("apiVersion"))
         assertEquals(1056000, manifest.getInt("minHostVersionCode"))
         assertEquals(24, manifest.getInt("minAndroidSdk"))
@@ -204,6 +204,42 @@ class TilawatTest {
         assertEquals("المنوعات", service.searchQHFactory.getFilterItem(104)!!.name)
         assertTrue(search(1, "المزيد").initialPage.items.any { TilawatUrls.requireRef(it.url).path == "/miscellanies" })
         assertTrue(search(1, "المصاحف").initialPage.items.any { TilawatUrls.requireRef(it.url).path == "/quran" })
+    }
+    @Test fun `Badr reciter clicks resolve real canonical collection without listing detail fanout`() {
+        downloader.overrideBody = "<title>البحث</title><h2 class='title'>البحث</h2><li class='list-group-item'><a href='/quran/4517'>الفاتحة</a><span class='text-muted'>بدر التركي</span></li>"
+        val row = restored(search(query = "الفاتحة").initialPage.items.single() as StreamInfoItem)
+        assertEquals("بدر التركي", row.uploaderName)
+        val target = row.uploaderUrl
+        assertTrue(service.channelLHFactory.acceptUrl(target))
+        assertFalse(service.streamLHFactory.acceptUrl(target))
+        assertEquals("reciter", TilawatUrls.requireRef(target).type)
+        assertTrue(downloader.requests.none { it.url().endsWith("/quran/4517") })
+        downloader.overrideBody = null
+        preferences.putBoolean("prefer_video", true)
+        val info = ChannelInfo.getInfo(service, target)
+        assertTrue(info.errors.isEmpty())
+        assertEquals("المصحف المرتل للشيخ بدر التركي", info.name)
+        assertEquals("/quran/c/52", TilawatUrls.requireRef(info.url).path)
+        assertEquals("makkah", TilawatUrls.requireRef(info.url).mosque)
+        assertFalse(TilawatUrls.requireRef(info.url).video)
+        assertEquals(2, info.relatedItems.size)
+        assertEquals(1, downloader.requests.count { it.url().endsWith("/quran/4517") })
+        val second = ChannelInfo.getInfo(service, info.relatedItems.last().uploaderUrl)
+        assertEquals(info.url, second.url)
+        assertTrue(downloader.requests.none { it.url().contains("youtube") })
+    }
+    @Test fun `direct reciter tabs retain captured context and unknown authors never link a city root`() {
+        val ref = TilawatUrls.Ref("/quran/4517", "madinah", true, type = "reciter")
+        val handler = service.channelTabLHFactory.fromQuery(ref.url, listOf(FilterItem(-1, "tracks")), emptyList())
+        val tab = service.getChannelTabExtractor(restored(handler)).apply { fetchPage() }
+        assertEquals("/quran/c/52", TilawatUrls.requireRef(tab.linkHandler.id).path)
+        assertEquals(2, tab.initialPage.items.size)
+        assertTrue(tab.initialPage.items.all { TilawatUrls.requireRef(it.url).let { r -> r.mosque == "madinah" && r.video } })
+        val prayer = service.track(TilawatRow("/prayers/37322", "الفروض", "بدر التركي"), TilawatUrls.Ref("/"))
+        assertEquals("", prayer.uploaderUrl)
+        assertFalse(service.channelLHFactory.acceptUrl(TilawatUrls.Ref("/prayers/37322", type = "reciter").url))
+        val missing = TilawatUrls.Ref("/quran/999", type = "reciter")
+        assertThrows(ContentNotAvailableException::class.java) { service.getChannelExtractor(missing.url) }
     }
     @Test fun `real public form protocol uses independent mosque sessions and server result markup`() {
         val first = search().initialPage.items
