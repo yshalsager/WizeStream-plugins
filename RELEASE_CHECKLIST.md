@@ -2,6 +2,8 @@
 
 ## Current evidence
 
+- **First automated private release: passed.** [v0.1.0](https://github.com/yshalsager/WizeStream-plugins/releases/tag/v0.1.0) was built, signed, and published as Latest by [release run 46427462601](https://github.com/yshalsager/WizeStream-plugins/actions/runs/46427462601), from source `6c7efa13c8a0b0abb8d9aa13802ed78f9fc4e0aa`. Both jobs passed without annotations. All six release assets were downloaded afterward; checksums, source/SDK receipts, the original publisher pin, and the Ed25519 signature were independently verified. The package matches the local candidate's exact bytes and SHA-256 `1a19a12af13be074a7af2d2d506cbadcb378b300b4ff0da9af87400455120dfe`. Repository visibility remains private.
+- With explicit owner approval, the existing signing pair was provisioned into the `release-signing` environment. Allowed deployment refs are the `master` branch and `v*` tags. No key was regenerated or printed. This environment setup is complete; the one-time instructions below remain for reference.
 - **Previous owner-confirmed phone smoke test: passed.** The owner confirmed the QuranicAudio build after the five-feed, partial-playlist, and playback-metadata fixes, before the minimum-host change. The reported environment is **Android 14/API 34**, with WizeStream recalled as **approximately 1.55**, not confirmed. This is reported device evidence, not acceptance of the rebuilt candidate.
 - Previously supplied private package: `quranicaudio-1.ppp`, version `1 / 0.1.0`, SHA-256 `3a77ac8a77ea4021e5fe426ac26b91658f06394d737a7a701d2299ce975abeb5`. This is the local artifact hash; installed bytes were not independently read back from the phone.
 - The host APK hash, minification status, profile isolation, saved-state restoration, and signed-update behavior were not separately reported. They remain unverified.
@@ -25,8 +27,8 @@ No production secrets are provisioned, release tags created, or releases publish
 Commit and push the intended source to the default branch. Each changed provider must have a higher manifest `versionCode`; unchanged providers retain their exact package bytes and version. Then push a new **`vX.Y.Z` catalog tag**:
 
 ```sh
-git tag -a v0.1.0 -m 'First plugin catalog'
-git push origin v0.1.0
+git tag -a v0.1.1 -m 'Update plugin catalog'
+git push origin v0.1.1
 ```
 
 The tag labels the complete catalog, not a synchronized version for all providers. No separate first-release flag or manual artifact upload/promotion is needed. **Run workflow** on the default branch can also build and automatically publish an existing tag.

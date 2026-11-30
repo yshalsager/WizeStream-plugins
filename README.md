@@ -17,7 +17,7 @@ Implemented under [`plugins/quranicaudio`](plugins/quranicaudio):
 
 The default audio search lists surah 1 per matching reciter; choose a surah filter or search `Surah 112` for another surah. Unknown reciter queries return no results rather than an unrelated fallback reciter. Ayah playback, chapters, subtitles, and comments are not QuranicAudio features. The service bundles the website's own icon from `https://quranicaudio.com/favicon.svg`, adapted to a transparent monochrome mark for host tinting; the unchanged source, adapted SVG, and provenance are under `plugins/quranicaudio/artwork/`. Duration fields are optional: unavailable timings remain unknown rather than hiding real files. Cold stream details may report an unknown duration; opening the reciter or playlist populates the timing cache. If the website's file list is unavailable, browsing that reciter/playlist shows an error instead of inventing 114 tracks; direct playback still works without that metadata. Broad feeds, search, and related items omit known-missing files using the cache without fetching every reciter's file list. The host displays a running playlist duration with `+` while additional pages remain.
 
-**Status:** private first-slice implementation, not a published release. The owner confirmed the five-feed/partial-playlist/playback-metadata build on Android 14/API 34, recalling WizeStream approximately 1.55, before the minimum-host change. The rebuilt 1.56.0+ candidate has not been device-tested; API-24, minified-host, profile/saved-state, and update compatibility remain unverified. The owner chose to keep the current setup without adding an emulator workflow. See [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md) for evidence and release setup. Native API 2.0, WizeStream **1.56.0+**, Android **7/API 24+** remain declared requirements.
+**Status:** the first private release, [v0.1.0](https://github.com/yshalsager/WizeStream-plugins/releases/tag/v0.1.0), is published through the automated release workflow. The owner confirmed the five-feed/partial-playlist/playback-metadata build on Android 14/API 34, recalling WizeStream approximately 1.55, before the minimum-host change. The rebuilt 1.56.0+ candidate has not been device-tested; API-24, minified-host, profile/saved-state, and update compatibility remain unverified. The owner chose to keep the current setup without adding an emulator workflow. See [`RELEASE_CHECKLIST.md`](RELEASE_CHECKLIST.md) for evidence and release setup. Native API 2.0, WizeStream **1.56.0+**, Android **7/API 24+** remain declared requirements.
 
 See [`PORTING_PLAN.md`](PORTING_PLAN.md) for all 25 providers and remaining work, especially nested YouTube/Mixlr content.
 
@@ -104,7 +104,7 @@ build/repo/quranicaudio-1.ppp
 
 The release workflow uploads the catalog and **all** referenced packages together as assets in one GitHub release. Package links in the catalog are relative. Share the direct JSON URL, not a GitHub HTML page. In WizeStream, enable plugins, add the repository, install QuranicAudio, and restart the app. Automated build/signature checks do not establish Android runtime compatibility; the actual device coverage is recorded in `RELEASE_CHECKLIST.md`.
 
-For this private testing round, the package remains version 1. Replacing it requires uninstalling the installed plugin, restarting, installing the rebuilt package with its newly generated `index.json`, and restarting again; same-version in-place updates are rejected. If you pinned a custom `root` home tab, replace it with `Featured` in the host's home-tab settings. Existing channel/playlist URLs and the signing identity are unchanged.
+QuranicAudio version `1 / 0.1.0` is now published in the private `v0.1.0` catalog; never replace its released bytes. If replacing an earlier unpublished private-v1 build, uninstall the installed plugin, restart, install the released package with its matching `index.json`, and restart again; same-version in-place updates are rejected. If you pinned a custom `root` home tab, replace it with `Featured` in the host's home-tab settings. Existing channel/playlist URLs and the signing identity are unchanged.
 
 Published updates must keep the plugin ID and publisher pair and increase the provider manifest's `versionCode`. Uninstalling does not clear the publisher-key pin; disposable development keys are not a safe identity for packages users will later update. Never modify an archive after signing. A combined catalog must retain unchanged providers and their packages when publishing an update to another provider.
 
@@ -114,8 +114,8 @@ Each provider owns its permanent `pluginId`, `versionCode`, and `.ppp` package. 
 
 | Catalog release | QuranicAudio asset | MP3Quran asset |
 | --- | --- | --- |
-| `v0.1.0` | `quranicaudio-1.ppp` | `mp3quran-1.ppp` |
-| `v0.1.1` (MP3Quran update) | Identical `quranicaudio-1.ppp` | `mp3quran-2.ppp` |
+| `v0.2.0` | `quranicaudio-1.ppp` | `mp3quran-1.ppp` |
+| `v0.2.1` (MP3Quran update) | Identical `quranicaudio-1.ppp` | `mp3quran-2.ppp` |
 
 Both releases also contain an `index.json` listing **all** providers and their relative package filenames, versions, hashes, signatures, and publisher keys. Always include unchanged providers' exact packages in the new snapshot. The continuity verifier rejects changed bytes under an unchanged version, publisher changes, and accidentally removed providers.
 
@@ -131,11 +131,11 @@ The app reads the catalog, not the Git source directories. It lists the plugins 
 
 GitHub Actions runs offline checks, real native packaging/signing integration, unsigned builds, and disposable upgrade-package generation. On a cache miss it checks out upstream `wizdom13/WizeStream` at the exact **`SDK_COMMIT`**, exports the SDK, and caches only the JAR. Both cache hits and fresh exports must match **`SDK.sha256`**. No SDK hosting, URL variable, or publisher secret is needed for ordinary CI; PR jobs never receive publisher keys. Cache keys include the source pin, expected checksum, toolchain lock/configuration, and export script. Seven offline export-guard tests and eight release-publisher guard tests run in CI.
 
-After the owner provisions the existing signing pair in the `release-signing` environment, push a **`vX.Y.Z` catalog tag** from a commit already on the default branch:
+The existing signing pair is configured in the ref-restricted `release-signing` environment, with the owner's approval. To publish the next catalog, push an unused **`vX.Y.Z` tag** from a commit already on the default branch:
 
 ```sh
-git tag -a v0.1.0 -m 'First plugin catalog'
-git push origin v0.1.0
+git tag -a v0.1.1 -m 'Update plugin catalog'
+git push origin v0.1.1
 ```
 
 The **Release plugins** workflow automatically:
