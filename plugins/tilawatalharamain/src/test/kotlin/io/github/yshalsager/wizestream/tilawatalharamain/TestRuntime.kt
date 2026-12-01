@@ -25,6 +25,7 @@ internal class FixtureDownloader : Downloader(), TilawatTransport {
     var status = 200
     var expireOnce = false
     var expireAlways = false
+    var expireSelectionOnce = false
     var overrideBody: String? = null
     var manyTracks = false
     var changeList = false
@@ -42,7 +43,7 @@ internal class FixtureDownloader : Downloader(), TilawatTransport {
         check(uri.scheme == "https" && uri.rawAuthority == "tilawatalharamain.com" && uri.rawQuery == null)
         val cookie = request.headers()["Cookie"]!!.single()
         fun respond(body: String, code: Int = status, headers: Map<String, List<String>> = emptyMap()) =
-            Response(code, "Fixture", headers, body, body.toByteArray(), latestUrl ?: request.url())
+            Response(code, "Fixture", headers + (if (code == 429) mapOf("Retry-After" to listOf("2")) else emptyMap()), body, body.toByteArray(), latestUrl ?: request.url())
         if (uri.path == "/search" && request.httpMethod() == "GET") {
             check(cookie.isEmpty())
             sessions++
@@ -65,6 +66,7 @@ internal class FixtureDownloader : Downloader(), TilawatTransport {
             check(form["_token"] == "fixtureToken${session.removePrefix("fixture")}")
             check(request.headers()["X-CSRF-TOKEN"]!!.single() == form["_token"])
             if (uri.path == "/change-mosque") {
+                if (expireSelectionOnce) { expireSelectionOnce = false; return respond("Expired", 419) }
                 check(form["mosque"] in TilawatUrls.mosques)
                 selected[session] = form["mosque"]!!
                 return respond("{\"status\":$selectionStatus}")
@@ -73,6 +75,10 @@ internal class FixtureDownloader : Downloader(), TilawatTransport {
             lastSearch = form["search"]!!
             if (expireAlways || expireOnce) { expireOnce = false; return respond("Expired", 419) }
         } else check(request.httpMethod() == "GET")
+        if (request.httpMethod() == "GET" && selected[session] == null) {
+            defaultMosqueGets++
+            return respond(fixture("quran"))
+        }
         check(selected[session] != null)
         val body = overrideBody ?: when (uri.path) {
             "/" -> fixture("home")
@@ -91,8 +97,7 @@ internal class FixtureDownloader : Downloader(), TilawatTransport {
             "/prayers/19164" -> fixture("top4top")
             else -> fixture("empty")
         }
-        return respond(body, headers = (if (status == 429) mapOf("Retry-After" to listOf("2")) else emptyMap()) +
-            (if (responseCookies.isNotEmpty()) mapOf("Set-Cookie" to responseCookies) else emptyMap()))
+        return respond(body, headers = if (responseCookies.isNotEmpty()) mapOf("Set-Cookie" to responseCookies) else emptyMap())
     }
     override fun executeAsync(request: Request, callback: AsyncCallback): CancellableCall = error("Unused")
 }

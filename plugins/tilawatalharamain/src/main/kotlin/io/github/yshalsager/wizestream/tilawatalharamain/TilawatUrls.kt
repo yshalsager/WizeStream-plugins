@@ -27,7 +27,6 @@ internal object TilawatUrls {
         }
         val url get() = (if (type == "site") BASE else "tilawatalharamain://$type") + path +
             "?mosque=$mosque&mode=${if (video) "video" else "audio"}&t=$seconds"
-        val section get() = path.split('/').getOrNull(1).orEmpty()
     }
     fun uri(value: String): URI? = try { URI(value) } catch (_: java.net.URISyntaxException) { null }
     fun encode(value: String): String = URLEncoder.encode(value, "UTF-8")

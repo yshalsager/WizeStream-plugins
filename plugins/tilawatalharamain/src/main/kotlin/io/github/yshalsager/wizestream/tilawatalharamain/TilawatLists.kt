@@ -126,7 +126,7 @@ class TilawatPlaylistExtractor(private val provider: TilawatService, handler: Li
     override fun getName() = data.name
     override fun getThumbnailUrl() = TilawatUrls.ICON
     override fun getUploaderName() = data.parent?.name ?: "Tilawat Al Haramain"
-    override fun getUploaderUrl() = ref.copy(type = "site").url
+    override fun getUploaderUrl() = ref.copy(path = data.parent?.path ?: ref.path, type = "site", seconds = 0).url
     override fun getUploaderAvatarUrl() = TilawatUrls.ICON
     override fun isUploaderVerified() = false
     override fun getStreamCount() = data.tracks.size.toLong()

@@ -164,17 +164,33 @@ class TilawatTransportTest {
             assertFalse(TilawatTls.exactApexSan(names))
         }
     }
-    @Test fun `legacy root merge preserves system anchors and never readds a removed root on modern runtimes`() {
-        val fixture = certificate("dns:tilawatalharamain.com", "legacy-policy")
-        val system = TilawatTls.trustManager(anchors(fixture))
-        assertSame(system, TilawatTls.withLegacyRoot(system, false))
-        val combined = TilawatTls.withLegacyRoot(system, true)
-        assertTrue(combined.acceptedIssuers.any { TilawatTls.sha256(it) == TilawatTls.X1_SHA256 })
-        assertTrue(combined.acceptedIssuers.any { it == fixture.getCertificate("server") })
-        assertSame(combined, TilawatTls.withLegacyRoot(combined, true))
-        val pem = javaClass.getResourceAsStream("/isrg-root-x1.crt")!!.use { it.readBytes() }
-        assertEquals("22b557a27055b33606b6559f37703928d3e4ad79f110b407d04986e1843543d1",
-            java.security.MessageDigest.getInstance("SHA-256").digest(pem).joinToString("") { "%02x".format(it) })
+    @Test fun `platform certificate policy stays authoritative even when the certificate has an exact SAN and trusted issuer`() {
+        assertEquals(TilawatTls.trustManager(null).acceptedIssuers.toSet(), TilawatTls.platformTrust().acceptedIssuers.toSet())
+        assertNull(javaClass.getResource("/isrg-root-x1.crt"))
+        assertNull(javaClass.getResource("/TILAWAT_TLS_NOTICE.txt"))
+        RuntimeGlobals().use {
+            CookieHandler.setDefault(null)
+            NewPipe.init(FixtureDownloader())
+            val keys = certificate("dns:tilawatalharamain.com", "rejected-platform-policy")
+            val base = TilawatTls.trustManager(anchors(keys))
+            var checked = false
+            val policy = object : X509TrustManager {
+                override fun getAcceptedIssuers() = base.acceptedIssuers
+                override fun checkClientTrusted(chain: Array<X509Certificate>, authType: String) = base.checkClientTrusted(chain, authType)
+                override fun checkServerTrusted(chain: Array<X509Certificate>, authType: String) {
+                    checked = true
+                    base.checkServerTrusted(chain, authType)
+                    throw CertificateException("Platform policy rejected this otherwise trusted certificate")
+                }
+            }
+            Endpoint(keys).use { endpoint ->
+                route(endpoint)
+                assertThrows(javax.net.ssl.SSLHandshakeException::class.java) { TilawatHttpsTransport(policy).execute(get()) }
+                endpoint.await()
+                assertTrue(checked)
+                assertEquals(0, endpoint.originBytes)
+            }
+        }
     }
     class DomainTrustManager(private val delegate: X509TrustManager) : X509TrustManager {
         var hostname: String? = null
