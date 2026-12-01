@@ -20,6 +20,7 @@ import org.schabi.newpipe.extractor.kiosk.KioskInfo
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.exceptions.ParsingException
+import org.schabi.newpipe.extractor.playlist.PlaylistInfo
 import org.schabi.newpipe.extractor.playlist.PlaylistInfoItem
 import org.schabi.newpipe.extractor.plugin.WizeStreamPlugin
 import org.schabi.newpipe.extractor.plugin.WizeStreamPluginContext
@@ -65,8 +66,8 @@ class TilawatTest {
         assertEquals(context.getPluginId(), manifest.getString("pluginId"))
         assertEquals(manifest.getString("name"), created.serviceInfo.name)
         assertEquals(54321, created.serviceId)
-        assertEquals(7, manifest.getInt("versionCode"))
-        assertEquals("0.1.6", manifest.getString("versionName"))
+        assertEquals(8, manifest.getInt("versionCode"))
+        assertEquals("0.1.7", manifest.getString("versionName"))
         assertEquals("2.0", manifest.getString("apiVersion"))
         assertEquals(1056000, manifest.getInt("minHostVersionCode"))
         assertEquals(24, manifest.getInt("minAndroidSdk"))
@@ -218,7 +219,11 @@ class TilawatTest {
         assertEquals(2, leaf.initialPage.items.size)
         val cards = service.getChannelTabExtractor(leaf.tabs.last()).apply { fetchPage() }.initialPage.items
         assertEquals(2L, (cards.single() as PlaylistInfoItem).streamCount)
-        assertEquals(2L, playlist().streamCount)
+        val playlistInfo = PlaylistInfo.getInfo(service, TilawatUrls.Ref("/quran/c/61", type = "playlist").url)
+        assertTrue(playlistInfo.errors.isEmpty())
+        assertEquals(2L, playlistInfo.streamCount)
+        assertEquals(leaf.parentChannelName, playlistInfo.uploaderName)
+        assertEquals(leaf.parentChannelUrl, playlistInfo.uploaderUrl)
         assertEquals("سورة الفاتحة Surat-Al-Fatiha", leaf.initialPage.items.first().name)
         assertEquals(-1L, leaf.initialPage.items.first().duration)
         assertEquals("/quran/c/67", TilawatUrls.requireRef(leaf.parentChannelUrl!!).path)
@@ -497,10 +502,10 @@ class TilawatTest {
         assertEquals(3, downloader.requests.size)
         now = 300_000
         api.page(ref)
-        assertEquals(4, downloader.requests.size)
+        assertEquals(5, downloader.requests.size)
         for (i in 1..17) api.page(ref.copy(path = "/quran/c/$i"))
         api.page(ref)
-        assertEquals(22, downloader.requests.size)
+        assertEquals(41, downloader.requests.size)
         downloader.status = 500
         assertThrows(ExtractionException::class.java) { api.page(ref.copy(path = "/prayers")) }
         downloader.status = 200
@@ -610,6 +615,52 @@ class TilawatTest {
         assertThrows(ParsingException::class.java) { TilawatApi(downloader).page(ref) }
         assertEquals(before + 1, downloader.requests.size)
         assertEquals(0, downloader.defaultMosqueGets)
+    }
+    @Test fun `server forgotten mosque with a live local cookie is reselected before a would-be Makkah 200 GET`() {
+        var now = 0L
+        val api = TilawatApi(downloader) { now }
+        val ref = TilawatUrls.Ref("/quran", "madinah")
+        assertEquals("/quran/c/73", api.page(ref).categories.first().path)
+        downloader.selected.clear()
+        now = 300_001
+        assertEquals("/quran/c/73", api.page(ref).categories.first().path)
+        assertEquals(1, downloader.sessions)
+        assertEquals(0, downloader.defaultMosqueGets)
+        assertEquals(2, downloader.requests.count { it.url().endsWith("/change-mosque") })
+        val before = downloader.requests.size
+        api.page(ref)
+        assertEquals(before, downloader.requests.size)
+    }
+    @Test fun `GET reconfirmation renews expired server sessions and failed selection is never reused by search`() {
+        val api = TilawatApi(downloader)
+        val ref = TilawatUrls.Ref("/quran", "madinah")
+        api.page(ref)
+        downloader.expireSelectionOnce = true
+        assertEquals("/quran/c/73", api.page(ref, fresh = true).categories.first().path)
+        assertEquals(2, downloader.sessions)
+        assertEquals(0, downloader.defaultMosqueGets)
+        downloader.selectionStatus = false
+        assertThrows(ExtractionException::class.java) { api.page(ref.copy(path = "/prayers")) }
+        downloader.selectionStatus = true
+        assertTrue(api.page(ref.copy(path = "/"), query = "الفاتحة").tracks.isNotEmpty())
+        assertEquals(3, downloader.sessions)
+        assertEquals("madinah", downloader.selected.values.last())
+    }
+    @Test fun `feed channel and playlist share one category cache without mixing cities or searches`() {
+        val api = TilawatApi(downloader)
+        val ref = TilawatUrls.Ref("/quran/c/61", type = "collection-feed")
+        val first = api.page(ref)
+        assertSame(first, api.page(ref.copy(type = "site")))
+        assertSame(first, api.page(ref.copy(type = "playlist")))
+        assertSame(first, api.page(ref.copy(type = "site", video = true)))
+        assertEquals(3, downloader.requests.size)
+        assertEquals(1, downloader.requests.count { it.url().endsWith("/quran/c/61") })
+        api.page(ref.copy(mosque = "madinah"))
+        assertEquals(2, downloader.sessions)
+        assertEquals(2, downloader.requests.count { it.url().endsWith("/quran/c/61") })
+        api.page(ref.copy(type = "site"), query = "الفاتحة")
+        assertEquals("الفاتحة", downloader.lastSearch)
+        assertSame(first, api.page(ref.copy(type = "playlist")))
     }
     @Test fun `local Arabic matching normalizes variants while server form text stays unchanged`() {
         assertTrue(service.suggestionExtractor.suggestionList("الفَاتِحَة").contains("الفاتحة"))

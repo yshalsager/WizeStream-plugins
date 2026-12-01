@@ -62,27 +62,39 @@ internal class TilawatApi(private val transport: TilawatTransport, private val c
     private fun token(html: String): String? = Jsoup.parse(html).selectFirst("input[name=_token]")?.attr("value")?.takeIf {
         Regex("[A-Za-z0-9_-]{1,512}").matches(it)
     }
+    private fun selectMosque(session: Session, mosque: String, path: String) {
+        try {
+            val response = request(session, "/change-mosque", mapOf("mosque" to mosque))
+            val selected = try { JsonParser.`object`().from(response.responseBody())["status"] == true }
+            catch (_: JsonParserException) { throw ParsingException("Invalid Tilawat mosque selection response") }
+            if (!selected) throw ExtractionException("Tilawat mosque selection failed; retry later")
+            if (!hasSession(session, path)) throw ParsingException("Missing live Tilawat public session cookie")
+        } catch (error: Exception) {
+            sessions.remove(mosque)
+            throw error
+        }
+    }
     @Synchronized fun page(ref: TilawatUrls.Ref, query: String? = null, fresh: Boolean = false): TilawatPage {
         TilawatUrls.requireRef(ref.url)
         if (query != null && (query.isBlank() || query.length > 500)) throw ParsingException("Tilawat search requires 1–500 characters")
-        val key = "${ref.mosque}:${ref.type}:${ref.path}:${query.orEmpty()}"
+        val key = "${ref.mosque}:${ref.path}:${query.orEmpty()}"
         if (!fresh) cache[key]?.takeIf { clock() - it.time in 0..299_999 }?.let { return it.page }
         val path = if (query != null) "/search" else if (ref.type == "feed") "/" else ref.path
         repeat(2) { attempt ->
             try {
                 sessions[ref.mosque]?.let { if (!hasSession(it, path)) sessions.remove(ref.mosque) }
+                var created = false
                 val session = sessions.getOrPut(ref.mosque) {
                     Session().also {
                         val bootstrap = request(it, "/search")
                         it.token = token(bootstrap.responseBody()) ?: throw ParsingException("Missing Tilawat public form token")
                         if (!hasSession(it, "/change-mosque")) throw ParsingException("Missing live Tilawat public session cookie")
-                        val selection = request(it, "/change-mosque", mapOf("mosque" to ref.mosque))
-                        val selected = try { JsonParser.`object`().from(selection.responseBody())["status"] == true }
-                        catch (_: JsonParserException) { throw ParsingException("Invalid Tilawat mosque selection response") }
-                        if (!selected) throw ExtractionException("Tilawat mosque selection failed; retry later")
-                        if (!hasSession(it, path)) throw ParsingException("Missing live Tilawat public session cookie")
+                        selectMosque(it, ref.mosque, path)
+                        created = true
                     }
                 }
+                // A live local cookie does not prove that the server still remembers this mosque.
+                if (query == null && !created) selectMosque(session, ref.mosque, path)
                 val response = request(session, path, query?.let { mapOf("search" to it, "_method" to "POST") })
                 val html = response.responseBody()
                 token(html)?.let { session.token = it }
