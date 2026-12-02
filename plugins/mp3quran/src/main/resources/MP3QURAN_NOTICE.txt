@@ -1,0 +1,27 @@
+MP3Quran native provider — AGPL-3.0-only (see LICENSE).
+Provider behavior adapted from yshalsager/grayjay-plugins, revision
+ffd532d0764c278ee9180b3a42db4e9db6124971:
+https://github.com/yshalsager/grayjay-plugins/tree/ffd532d0764c278ee9180b3a42db4e9db6124971/src/plugins/mp3quran
+No Grayjay JavaScript runtime or generated plugin bundle is included.
+
+Catalog, media URLs, and ayah timing source: https://www.mp3quran.net/api/v3
+Recordings, covers, video thumbnails and branding belong to their rights holders.
+Public API/CDN access is not a license to mirror recordings or redistribute site
+branding. Review applicable integration/artwork terms before public release.
+No recordings or content thumbnails are bundled. icon.png adapts the official
+MP3Quran mark from https://www.mp3quran.net/img/logo2.png to a transparent,
+monochrome service icon for host tinting. Original artwork and provenance are
+in plugins/mp3quran/artwork/ in the corresponding source. Artwork ownership stays
+with its rights holders; it is not relabeled as original AGPL artwork, and
+redistribution/branding permission remains unreviewed.
+Test fixtures use synthetic people, catalogs and verse text.
+
+Optional Quran text source: fawazahmed0/quran-api, Arabic Simple edition:
+https://cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/editions/ara-quransimple/
+Repository: https://github.com/fawazahmed0/quran-api
+Repository license: The Unlicense, reproduced in QURAN_TEXT_UNLICENSE.txt.
+Any edition-specific upstream provenance/attribution terms still need release review.
+The provider fetches text at runtime, matches exact Hafs recording folders to
+MP3Quran timing reads, and converts the paired data to inline Arabic WebVTT and
+whole-second SDK chapter starts. It does not claim matching text for other
+riwayat, fabricate missing words/timings, or bundle a Quran text corpus.

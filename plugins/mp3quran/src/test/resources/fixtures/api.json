@@ -1,0 +1,705 @@
+{
+  "reciters": {
+    "reciters": [
+      {
+        "id": 1,
+        "name": "قارئ التجربة الأول",
+        "moshaf": [
+          {
+            "id": 1,
+            "name": "حفص - مرتل",
+            "rewaya_id": 1,
+            "server": "https://cdn.mp3quran.net/audio/reader-one/r1/",
+            "surah_total": 3,
+            "surah_list": "1,2,114"
+          },
+          {
+            "id": 2,
+            "name": "ورش",
+            "rewaya_id": 2,
+            "server": "https://cdn.mp3quran.net/audio/reader-one/r2/",
+            "surah_total": 2,
+            "surah_list": "1,2"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "name": "قارئ التجربة الثاني",
+        "moshaf": [
+          {
+            "id": 3,
+            "name": "حفص جزئي",
+            "rewaya_id": 1,
+            "server": "https://cdn.mp3quran.net/audio/reader-two/r1/",
+            "surah_total": 2,
+            "surah_list": "2,3"
+          }
+        ]
+      }
+    ]
+  },
+  "suwar": {
+    "suwar": [
+      {
+        "id": 1,
+        "name": "الفاتحة"
+      },
+      {
+        "id": 2,
+        "name": "البقرة"
+      },
+      {
+        "id": 3,
+        "name": "سورة 3"
+      },
+      {
+        "id": 4,
+        "name": "سورة 4"
+      },
+      {
+        "id": 5,
+        "name": "سورة 5"
+      },
+      {
+        "id": 6,
+        "name": "سورة 6"
+      },
+      {
+        "id": 7,
+        "name": "سورة 7"
+      },
+      {
+        "id": 8,
+        "name": "سورة 8"
+      },
+      {
+        "id": 9,
+        "name": "سورة 9"
+      },
+      {
+        "id": 10,
+        "name": "سورة 10"
+      },
+      {
+        "id": 11,
+        "name": "سورة 11"
+      },
+      {
+        "id": 12,
+        "name": "سورة 12"
+      },
+      {
+        "id": 13,
+        "name": "سورة 13"
+      },
+      {
+        "id": 14,
+        "name": "سورة 14"
+      },
+      {
+        "id": 15,
+        "name": "سورة 15"
+      },
+      {
+        "id": 16,
+        "name": "سورة 16"
+      },
+      {
+        "id": 17,
+        "name": "سورة 17"
+      },
+      {
+        "id": 18,
+        "name": "سورة 18"
+      },
+      {
+        "id": 19,
+        "name": "سورة 19"
+      },
+      {
+        "id": 20,
+        "name": "سورة 20"
+      },
+      {
+        "id": 21,
+        "name": "سورة 21"
+      },
+      {
+        "id": 22,
+        "name": "سورة 22"
+      },
+      {
+        "id": 23,
+        "name": "سورة 23"
+      },
+      {
+        "id": 24,
+        "name": "سورة 24"
+      },
+      {
+        "id": 25,
+        "name": "سورة 25"
+      },
+      {
+        "id": 26,
+        "name": "سورة 26"
+      },
+      {
+        "id": 27,
+        "name": "سورة 27"
+      },
+      {
+        "id": 28,
+        "name": "سورة 28"
+      },
+      {
+        "id": 29,
+        "name": "سورة 29"
+      },
+      {
+        "id": 30,
+        "name": "سورة 30"
+      },
+      {
+        "id": 31,
+        "name": "سورة 31"
+      },
+      {
+        "id": 32,
+        "name": "سورة 32"
+      },
+      {
+        "id": 33,
+        "name": "سورة 33"
+      },
+      {
+        "id": 34,
+        "name": "سورة 34"
+      },
+      {
+        "id": 35,
+        "name": "سورة 35"
+      },
+      {
+        "id": 36,
+        "name": "سورة 36"
+      },
+      {
+        "id": 37,
+        "name": "سورة 37"
+      },
+      {
+        "id": 38,
+        "name": "سورة 38"
+      },
+      {
+        "id": 39,
+        "name": "سورة 39"
+      },
+      {
+        "id": 40,
+        "name": "سورة 40"
+      },
+      {
+        "id": 41,
+        "name": "سورة 41"
+      },
+      {
+        "id": 42,
+        "name": "سورة 42"
+      },
+      {
+        "id": 43,
+        "name": "سورة 43"
+      },
+      {
+        "id": 44,
+        "name": "سورة 44"
+      },
+      {
+        "id": 45,
+        "name": "سورة 45"
+      },
+      {
+        "id": 46,
+        "name": "سورة 46"
+      },
+      {
+        "id": 47,
+        "name": "سورة 47"
+      },
+      {
+        "id": 48,
+        "name": "سورة 48"
+      },
+      {
+        "id": 49,
+        "name": "سورة 49"
+      },
+      {
+        "id": 50,
+        "name": "سورة 50"
+      },
+      {
+        "id": 51,
+        "name": "سورة 51"
+      },
+      {
+        "id": 52,
+        "name": "سورة 52"
+      },
+      {
+        "id": 53,
+        "name": "سورة 53"
+      },
+      {
+        "id": 54,
+        "name": "سورة 54"
+      },
+      {
+        "id": 55,
+        "name": "سورة 55"
+      },
+      {
+        "id": 56,
+        "name": "سورة 56"
+      },
+      {
+        "id": 57,
+        "name": "سورة 57"
+      },
+      {
+        "id": 58,
+        "name": "سورة 58"
+      },
+      {
+        "id": 59,
+        "name": "سورة 59"
+      },
+      {
+        "id": 60,
+        "name": "سورة 60"
+      },
+      {
+        "id": 61,
+        "name": "سورة 61"
+      },
+      {
+        "id": 62,
+        "name": "سورة 62"
+      },
+      {
+        "id": 63,
+        "name": "سورة 63"
+      },
+      {
+        "id": 64,
+        "name": "سورة 64"
+      },
+      {
+        "id": 65,
+        "name": "سورة 65"
+      },
+      {
+        "id": 66,
+        "name": "سورة 66"
+      },
+      {
+        "id": 67,
+        "name": "سورة 67"
+      },
+      {
+        "id": 68,
+        "name": "سورة 68"
+      },
+      {
+        "id": 69,
+        "name": "سورة 69"
+      },
+      {
+        "id": 70,
+        "name": "سورة 70"
+      },
+      {
+        "id": 71,
+        "name": "سورة 71"
+      },
+      {
+        "id": 72,
+        "name": "سورة 72"
+      },
+      {
+        "id": 73,
+        "name": "سورة 73"
+      },
+      {
+        "id": 74,
+        "name": "سورة 74"
+      },
+      {
+        "id": 75,
+        "name": "سورة 75"
+      },
+      {
+        "id": 76,
+        "name": "سورة 76"
+      },
+      {
+        "id": 77,
+        "name": "سورة 77"
+      },
+      {
+        "id": 78,
+        "name": "سورة 78"
+      },
+      {
+        "id": 79,
+        "name": "سورة 79"
+      },
+      {
+        "id": 80,
+        "name": "سورة 80"
+      },
+      {
+        "id": 81,
+        "name": "سورة 81"
+      },
+      {
+        "id": 82,
+        "name": "سورة 82"
+      },
+      {
+        "id": 83,
+        "name": "سورة 83"
+      },
+      {
+        "id": 84,
+        "name": "سورة 84"
+      },
+      {
+        "id": 85,
+        "name": "سورة 85"
+      },
+      {
+        "id": 86,
+        "name": "سورة 86"
+      },
+      {
+        "id": 87,
+        "name": "سورة 87"
+      },
+      {
+        "id": 88,
+        "name": "سورة 88"
+      },
+      {
+        "id": 89,
+        "name": "سورة 89"
+      },
+      {
+        "id": 90,
+        "name": "سورة 90"
+      },
+      {
+        "id": 91,
+        "name": "سورة 91"
+      },
+      {
+        "id": 92,
+        "name": "سورة 92"
+      },
+      {
+        "id": 93,
+        "name": "سورة 93"
+      },
+      {
+        "id": 94,
+        "name": "سورة 94"
+      },
+      {
+        "id": 95,
+        "name": "سورة 95"
+      },
+      {
+        "id": 96,
+        "name": "سورة 96"
+      },
+      {
+        "id": 97,
+        "name": "سورة 97"
+      },
+      {
+        "id": 98,
+        "name": "سورة 98"
+      },
+      {
+        "id": 99,
+        "name": "سورة 99"
+      },
+      {
+        "id": 100,
+        "name": "سورة 100"
+      },
+      {
+        "id": 101,
+        "name": "سورة 101"
+      },
+      {
+        "id": 102,
+        "name": "سورة 102"
+      },
+      {
+        "id": 103,
+        "name": "سورة 103"
+      },
+      {
+        "id": 104,
+        "name": "سورة 104"
+      },
+      {
+        "id": 105,
+        "name": "سورة 105"
+      },
+      {
+        "id": 106,
+        "name": "سورة 106"
+      },
+      {
+        "id": 107,
+        "name": "سورة 107"
+      },
+      {
+        "id": 108,
+        "name": "سورة 108"
+      },
+      {
+        "id": 109,
+        "name": "سورة 109"
+      },
+      {
+        "id": 110,
+        "name": "سورة 110"
+      },
+      {
+        "id": 111,
+        "name": "سورة 111"
+      },
+      {
+        "id": 112,
+        "name": "سورة 112"
+      },
+      {
+        "id": 113,
+        "name": "سورة 113"
+      },
+      {
+        "id": 114,
+        "name": "الناس"
+      }
+    ]
+  },
+  "riwayat": {
+    "riwayat": [
+      {
+        "id": 1,
+        "name": "حفص عن عاصم"
+      },
+      {
+        "id": 2,
+        "name": "ورش عن نافع"
+      }
+    ]
+  },
+  "recent_reads": {
+    "reads": [
+      {
+        "id": 2,
+        "name": "قارئ التجربة الثاني",
+        "moshaf": [
+          {
+            "id": 3,
+            "name": "حفص جزئي",
+            "rewaya_id": 1,
+            "server": "https://cdn.mp3quran.net/audio/reader-two/r1/",
+            "surah_total": 2,
+            "surah_list": "2,3"
+          }
+        ]
+      },
+      {
+        "id": 1,
+        "name": "قارئ التجربة الأول",
+        "moshaf": [
+          {
+            "id": 1,
+            "name": "حفص - مرتل",
+            "rewaya_id": 1,
+            "server": "https://cdn.mp3quran.net/audio/reader-one/r1/",
+            "surah_total": 3,
+            "surah_list": "1,2,114"
+          },
+          {
+            "id": 2,
+            "name": "ورش",
+            "rewaya_id": 2,
+            "server": "https://cdn.mp3quran.net/audio/reader-one/r2/",
+            "surah_total": 2,
+            "surah_list": "1,2"
+          }
+        ]
+      }
+    ]
+  },
+  "radios": {
+    "radios": [
+      {
+        "id": 1,
+        "name": "إذاعة القارئ الأول",
+        "url": "https://backup.qurango.net/radio/reader_one"
+      },
+      {
+        "id": 2,
+        "name": "إذاعة القارئ الثاني",
+        "url": "https://stream.radiojar.com/fixture"
+      }
+    ]
+  },
+  "live-tv": {
+    "livetv": [
+      {
+        "id": 3,
+        "name": "قناة القرآن",
+        "url": "https://win.holol.com/live/quran/playlist.m3u8"
+      },
+      {
+        "id": 4,
+        "name": "قناة السنة",
+        "url": "https://win.holol.com/live/sunnah/playlist.m3u8"
+      }
+    ]
+  },
+  "tafasir": {
+    "tafasir": [
+      {
+        "id": 1,
+        "name": "تفسير تجريبي"
+      }
+    ]
+  },
+  "tafsir": {
+    "tafasir": {
+      "name": "تفسير تجريبي",
+      "soar": [
+        {
+          "id": 9,
+          "tafsir_id": 1,
+          "name": "تفسير الفاتحة",
+          "sura_id": 1,
+          "url": "https://server17.mp3quran.net/tafseer/fixture/001.mp3"
+        },
+        {
+          "id": 10,
+          "tafsir_id": 1,
+          "name": "تفسير البقرة الجزء الأول",
+          "sura_id": 2,
+          "url": "https://server17.mp3quran.net/tafseer/fixture/002-1.mp3"
+        },
+        {
+          "id": 11,
+          "tafsir_id": 1,
+          "name": "تفسير البقرة الجزء الثاني",
+          "sura_id": 2,
+          "url": "https://server17.mp3quran.net/tafseer/fixture/002-2.mp3"
+        }
+      ]
+    }
+  },
+  "video_types": {
+    "video_types": [
+      {
+        "id": 2,
+        "video_type": "تذكير"
+      },
+      {
+        "id": 3,
+        "video_type": "تلاوة"
+      }
+    ]
+  },
+  "videos": {
+    "videos": [
+      {
+        "id": 1,
+        "reciter_name": "قارئ التجربة الأول",
+        "videos": [
+          {
+            "id": 11,
+            "video_type": 2,
+            "video_url": "https://upload.mp3quran.net/fixture/one.mp4",
+            "video_thumb_url": "https://www.mp3quran.net/uploads/videos/one.jpg"
+          },
+          {
+            "id": 12,
+            "video_type": 3,
+            "video_url": "https://upload.mp3quran.net/fixture/two.mp4",
+            "video_thumb_url": ""
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "reciter_name": "قارئ الفيديو فقط",
+        "videos": [
+          {
+            "id": 11,
+            "video_type": 2,
+            "video_url": "https://upload.mp3quran.net/fixture/nine.mp4",
+            "video_thumb_url": ""
+          }
+        ]
+      }
+    ]
+  },
+  "ayat_timing/reads": [
+    {
+      "id": 1,
+      "folder_url": "https://cdn.mp3quran.net/audio/reader-one/r1/"
+    },
+    {
+      "id": 2,
+      "folder_url": "https://cdn.mp3quran.net/audio/reader-one/r2/"
+    }
+  ],
+  "ayat_timing": [
+    {
+      "ayah": 0,
+      "start_time": 0,
+      "end_time": 149
+    },
+    {
+      "ayah": 1,
+      "start_time": 150,
+      "end_time": 1000
+    },
+    {
+      "ayah": 2,
+      "start_time": 1100,
+      "end_time": 2600
+    }
+  ],
+  "text": {
+    "chapter": [
+      {
+        "chapter": 1,
+        "verse": 1,
+        "text": "نص تجريبي للآية الأولى"
+      },
+      {
+        "chapter": 1,
+        "verse": 2,
+        "text": "نص تجريبي للآية الثانية"
+      }
+    ]
+  }
+}

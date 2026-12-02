@@ -1,0 +1,32 @@
+{
+  "pluginId": "io.github.yshalsager.wizestream.mp3quran",
+  "name": "MP3Quran",
+  "versionCode": 3,
+  "versionName": "0.1.2",
+  "host": "wizestream",
+  "apiVersion": "2.0",
+  "icon": "icon.png",
+  "minHostVersionCode": 1056000,
+  "minAndroidSdk": 24,
+  "requiredCapabilities": ["profile-preferences"],
+  "author": "yshalsager",
+  "entryClass": "io.github.yshalsager.wizestream.mp3quran.Mp3QuranPlugin",
+  "description": "MP3Quran reciters and moshafs, full-surah audio, recent reads, tafsir, videos, radio, HLS TV, and matched Hafs ayah transcripts and chapters.",
+  "issueUrl": "https://github.com/yshalsager/WizeStream-plugins/issues",
+  "settings": [
+    {
+      "key": "language",
+      "type": "string",
+      "title": "Catalog language",
+      "summary": "Code: ar, eng, fr, ru, de, es, tr, cn, th, ur, bn, bs, ug, fa, tg, ml, tl, id, pt, ha, sw. Invalid codes use ar. Quran text stays Arabic; tafsir falls back to Arabic when the selected catalog is empty.",
+      "default": "ar"
+    },
+    {
+      "key": "ayah_text",
+      "type": "boolean",
+      "title": "Load ayah text and chapters",
+      "summary": "Fetch Arabic text and timings only for an exact matched Hafs recording. Optional requests share a five-second network budget; audio still works if timing/text fails. Transcript is in details, not captions over Listen/background playback.",
+      "default": true
+    }
+  ]
+}
