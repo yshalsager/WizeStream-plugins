@@ -106,10 +106,12 @@ No challenge bypass or host transport change was attempted.
 
 At the owner's request, the signed **six-feed device candidate** is available at
 `build/testing/kalelm-v1/index.json`, with `kalelm-1.ppp` alongside it and the existing
-pinned publisher retained. `DEVICE_TEST.md` in that folder lists the pending checks.
-Signing and signed-catalog verification passed; neither archive feed was removed.
-No device was visible to ADB at preparation time, so nothing was installed and
-Android decode/seek/pinning/restoration remain untested.
+pinned publisher retained. Signing and signed-catalog verification passed; neither
+archive feed was removed. The owner subsequently tested this candidate and reported
+**"tested, all works"**. All six feeds are retained; the desktop Java challenge is
+not evidence of an Android failure. Device model, Android/WizeStream versions and
+individually enumerated checks were not recorded. `DEVICE_TEST.md` preserves that
+distinction; no developer-side device installation or operation was performed.
 
 Final offline validation passed: **22 provider/shared tests**, root check covering
 **250 provider tests** across ten modules, nine build-logic unit tests, native DEX
