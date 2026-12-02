@@ -13,7 +13,7 @@ class RepositoryBuildTest {
     @Test fun `real Gradle tasks sign all providers plus a fixture without collisions or stale packages`() {
         val source = File(System.getProperty("repositoryRoot"))
         val workspace = temporary.newFolder("workspace")
-        listOf("buildSrc", "plugins", "LICENSES").forEach { directory ->
+        listOf("buildSrc", "plugins", "shared", "LICENSES").forEach { directory ->
             val from = File(source, directory)
             from.walkTopDown().onEnter { it.name !in setOf("build", ".gradle", ".kotlin") }.filter(File::isFile).forEach {
                 it.copyTo(File(workspace, "$directory/${it.relativeTo(from)}").also { destination -> destination.parentFile.mkdirs() })
@@ -57,19 +57,21 @@ class RepositoryBuildTest {
         }.toSet()
         assertEquals(expectedPackages, entries.map { it["package"] }.toSet())
         entries.forEach { PluginRepository.verify(it, File(repo, it["package"] as String)) }
+        val quranicAudio = entries.single { it["pluginId"] == "io.github.yshalsager.wizestream.quranicaudio" }
         val qa = File(workspace, "build/qa/upgrade")
         val versions = listOf("baseline", "upgrade", "wrong-publisher").map { case ->
             @Suppress("UNCHECKED_CAST")
             val entry = (PluginRepository.readJson(File(qa, "$case/index.json"))["plugins"] as List<Map<String, Any?>>).single()
             PluginRepository.verifyRepository(File(qa, case), entry["publicKey"] as String)
             java.util.zip.ZipFile(File(qa, "$case/${entry["package"]}")).use { zip ->
-                java.util.zip.ZipFile(File(repo, "quranicaudio-1.ppp")).use { original ->
+                java.util.zip.ZipFile(File(repo, quranicAudio["package"] as String)).use { original ->
                     assertArrayEquals(original.getInputStream(original.getEntry("classes.dex")).readBytes(), zip.getInputStream(zip.getEntry("classes.dex")).readBytes())
                 }
             }
             entry
         }
-        assertEquals(listOf(1, 2, 3), versions.map { it["versionCode"] })
+        val baseline = (quranicAudio["versionCode"] as Number).toInt()
+        assertEquals((baseline..baseline + 2).toList(), versions.map { it["versionCode"] })
         assertEquals(versions[0]["publicKey"], versions[1]["publicKey"])
         assertNotEquals(versions[0]["publicKey"], versions[2]["publicKey"])
     }

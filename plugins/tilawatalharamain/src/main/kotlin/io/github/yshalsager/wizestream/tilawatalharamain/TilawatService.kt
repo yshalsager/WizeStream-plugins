@@ -10,7 +10,7 @@ import org.schabi.newpipe.extractor.channel.ChannelExtractor
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.exceptions.ParsingException
-import org.schabi.newpipe.extractor.kiosk.KioskList
+import io.github.yshalsager.wizestream.shared.ArabicKioskList
 import org.schabi.newpipe.extractor.linkhandler.LinkHandler
 import org.schabi.newpipe.extractor.linkhandler.LinkHandlerFactory
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
@@ -71,7 +71,7 @@ class TilawatService internal constructor(id: Int, private val preferences: Plug
     override fun getSuggestionExtractor() = object : SuggestionExtractor(this) {
         override fun suggestionList(query: String) = listOf("الفاتحة", "البقرة", "التراويح", "الفروض", "ياسر الدوسري", "بندر بليلة").filter { normalizeArabic(it).contains(normalizeArabic(query)) }.take(6)
     }
-    override fun getKioskList() = object : KioskList(this) {
+    override fun getKioskList() = object : ArabicKioskList(this, TILAWAT_FEED_LABELS) {
         override fun getExtractorByUrl(url: String, nextPage: Page?, localization: Localization?): TilawatKioskExtractor {
             val ref = TilawatUrls.ref(url) ?: throw ParsingException("Invalid Tilawat feed URL")
             val feed = TILAWAT_FEEDS.firstOrNull { it.matches(ref) } ?: throw ParsingException("Unknown Tilawat feed")
@@ -116,17 +116,17 @@ class TilawatTabHandler(provider: TilawatService) : TilawatListHandler(provider,
     }
 }
 internal class TilawatSearchHandler(private val provider: TilawatService) : SearchQueryHandlerFactory() {
-    private val modes = arrayOf(FilterItem(0, "Recordings"), FilterItem(1, "Collections"))
-    private val sections = arrayOf(FilterItem(100, "All sections")) + TilawatUrls.sections.values.mapIndexed { i, name -> FilterItem(101 + i, name) }
-    private val mosques = arrayOf(FilterItem(200, "Makkah"), FilterItem(201, "Madinah"))
+    private val modes = arrayOf(FilterItem(0, "التسجيلات"), FilterItem(1, "المجموعات"))
+    private val sections = arrayOf(FilterItem(100, "جميع الأقسام")) + TilawatUrls.sections.values.mapIndexed { i, name -> FilterItem(101 + i, name) }
+    private val mosques = arrayOf(FilterItem(200, "الحرم المكي"), FilterItem(201, "الحرم النبوي"))
     override fun getUrl(query: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?): String {
         val mode = contentFilter.orEmpty().singleOrNull()?.identifier ?: 0
         val filters = sortFilter.orEmpty().map { it.identifier }
         if (query.length > 500 || contentFilter.orEmpty().size > 1 || mode !in 0..1 || filters.any { it !in 100..104 && it !in 200..201 } || filters.count { it in 100..104 } > 1 || filters.count { it in 200..201 } > 1) throw ParsingException("Invalid Tilawat search filters")
         return "tilawatalharamain://search?q=${TilawatUrls.encode(query)}&mode=$mode&section=${filters.firstOrNull { it in 100..104 } ?: 100}&mosque=${filters.firstOrNull { it in 200..201 } ?: 200}&video=${provider.preferVideo}"
     }
-    override fun getAvailableContentFilter(): Filter = Filter.Builder(arrayOf(FilterGroup(0, "Content", true, modes))).build()
-    override fun getAvailableSortFilter(): Filter = Filter.Builder(arrayOf(FilterGroup(1, "Section", true, sections), FilterGroup(2, "Mosque", true, mosques))).build()
+    override fun getAvailableContentFilter(): Filter = Filter.Builder(arrayOf(FilterGroup(0, "المحتوى", true, modes))).build()
+    override fun getAvailableSortFilter(): Filter = Filter.Builder(arrayOf(FilterGroup(1, "القسم", true, sections), FilterGroup(2, "الحرم", true, mosques))).build()
     override fun getContentFilterSortFilterVariant(contentFilterId: Int) = availableSortFilter
     override fun getFilterItem(filterId: Int): FilterItem? = (modes.toList() + sections + mosques).firstOrNull { it.identifier == filterId }
 }

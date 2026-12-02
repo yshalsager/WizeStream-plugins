@@ -91,11 +91,11 @@ class QuranicAudioTest {
 
     @Test fun `home details direct media and related items use host types`() {
         val kiosks = service.kioskList
-        assertEquals(setOf("Featured", "Recitations", "Haramain Taraweeh", "Non-Hafs Recitations", "With Translations"), kiosks.availableKiosks)
-        assertEquals("Featured", kiosks.defaultKioskId)
+        assertEquals(KIOSK_LABELS.values.toSet(), kiosks.availableKiosks)
+        assertEquals("مختارات", kiosks.defaultKioskId)
         val home = kiosks.defaultKioskExtractor
         assertEquals("Featured", home.id)
-        assertEquals("Featured", home.name)
+        assertEquals("مختارات", home.name)
         assertEquals("Featured", kiosks.getExtractorByUrl(QuranicAudioUrls.BASE, null).id)
         assertEquals("Featured", kiosks.getExtractorById("root", null).id)
         assertEquals(QuranicAudioUrls.BASE, kiosks.getListLinkHandlerFactoryByType("root").fromId("root").url)
@@ -107,7 +107,7 @@ class QuranicAudioTest {
         detail.fetchPage()
         assertEquals(12345, detail.serviceId)
         assertEquals(StreamType.AUDIO_STREAM, detail.streamType)
-        assertTrue(detail.name.contains("Juhani"))
+        assertTrue(detail.name.contains("الجهني"))
         assertEquals(-1L, detail.length)
         assertEquals(0, downloader.durationRequests)
         val audio = detail.audioStreams.single()
@@ -141,7 +141,7 @@ class QuranicAudioTest {
         for ((name, section) in KIOSKS) {
             val feed = kiosks.getExtractorById(name, null)
             assertTrue(urls.add(feed.url))
-            assertEquals(name, feed.name)
+            assertEquals(KIOSK_LABELS.getValue(name), feed.name)
             assertEquals(name, kiosks.getExtractorByUrl(feed.url, null).id)
             feed.fetchPage()
             val expected = service.catalog.snapshot().filter { section == null || it.section == section }.map { "quranicaudio://surah/${it.id}/1" }
@@ -482,7 +482,11 @@ class QuranicAudioTest {
         assertThrows(ContentNotAvailableException::class.java) { service.getStreamExtractor("quranicaudio://surah/9999/1").fetchPage() }
         assertEquals("القران", normalize("القُرْآن"))
         assertTrue(service.suggestionExtractor.suggestionList("juhani").any { it.contains("Juhani") })
-        assertTrue(service.searchQHFactory.getFilterItem(10001)!!.name.contains("Juhani"))
+        assertTrue(service.searchQHFactory.getFilterItem(10001)!!.name.contains("الجهني"))
         assertTrue(service.searchQHFactory.availableSortFilter.filterGroups.last().filterItems.size > 1)
+        for (query in listOf("Haramain Taraweeh", "تراويح الحرمين")) {
+            val result = service.getSearchExtractor(query).apply { fetchPage() }.initialPage.items
+            assertEquals("quranicaudio://surah/2/1", result.single().url)
+        }
     }
 }

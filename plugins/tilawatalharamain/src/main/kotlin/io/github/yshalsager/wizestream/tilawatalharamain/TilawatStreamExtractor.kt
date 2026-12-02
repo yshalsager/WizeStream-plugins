@@ -17,7 +17,7 @@ class TilawatStreamExtractor internal constructor(private val provider: TilawatS
     private val ref = TilawatUrls.requireRef(handler.id)
     override fun onFetchPage(downloader: Downloader) = Unit
     override fun getName() = data.name
-    override fun getUploaderName() = data.parent?.name ?: "Tilawat Al Haramain"
+    override fun getUploaderName() = data.parent?.name ?: "تلاوات الحرمين"
     override fun getUploaderUrl() = ref.copy(path = data.parent?.path ?: "/", video = false, seconds = 0).url
     override fun getThumbnailUrl() = data.youtube?.substringAfter("v=")?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" } ?: TilawatUrls.ICON
     override fun getDescription() = Description(data.description, Description.PLAIN_TEXT)
@@ -34,7 +34,7 @@ class TilawatStreamExtractor internal constructor(private val provider: TilawatS
         // shortcut: keep host auto-enqueue off, until the SDK supports manual-only Related actions.
         data.youtube?.let { youtube ->
             addAll(listOf(StreamInfoItem(NewPipe.getService("YouTube").serviceId, TilawatUrls.youtube(youtube, ref.seconds),
-                "Play video — ${data.name}", StreamType.VIDEO_STREAM).apply {
+                "مشاهدة الفيديو — ${data.name}", StreamType.VIDEO_STREAM).apply {
                 duration = -1
                 thumbnailUrl = this@TilawatStreamExtractor.thumbnailUrl
                 uploaderName = this@TilawatStreamExtractor.uploaderName

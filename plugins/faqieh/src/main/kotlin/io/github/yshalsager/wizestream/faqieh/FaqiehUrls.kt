@@ -19,7 +19,7 @@ internal object FaqiehUrls {
         val key get() = "browse/$kind/${if (video) "video" else "audio"}"
         val url get() = "$BASE/ar/$kind?mode=${if (video) "video" else "audio"}"
         val tab get() = if (kind == "playlists") "playlists" else "channels"
-        val name get() = "Faqieh — ${kind.replaceFirstChar { it.uppercase() }}"
+        val name get() = when (kind) { "speakers" -> "تصفح العلماء"; "channels" -> "تصفح القنوات"; else -> "تصفح قوائم التشغيل" }
     }
 
     data class Ref(val kind: String, val number: Long, val video: Boolean = false, val seconds: Long = 0) {

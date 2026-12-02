@@ -14,13 +14,14 @@ import org.schabi.newpipe.extractor.exceptions.ParsingException
 import org.schabi.newpipe.extractor.plugin.PluginPreferences
 
 internal data class Qari(val id: Int, val name: String, val arabicName: String, val path: String, val section: Int) {
-    val displayName get() = if (arabicName.isBlank()) name else "$arabicName - $name"
-    val sectionName get() = SECTIONS[section] ?: "Section $section"
+    val displayName get() = arabicName.ifBlank { name }
+    val sectionName get() = SECTIONS[section] ?: "القسم $section"
     fun mediaUrl(surah: Int) = "${QuranicAudioUrls.DOWNLOAD}/$path${surah.toString().padStart(3, '0')}.mp3"
-    fun matches(query: String) = normalize("$displayName $path $sectionName").contains(query)
+    fun matches(query: String) = normalize("$displayName $name $path $sectionName ${SECTION_ALIASES[section].orEmpty()}").contains(query)
 }
 
-internal val SECTIONS = linkedMapOf(1 to "Recitations", 2 to "Haramain Taraweeh", 3 to "Non-Hafs Recitations", 4 to "Recitations with Translations")
+private val SECTION_ALIASES = mapOf(1 to "Recitations", 2 to "Haramain Taraweeh", 3 to "Non-Hafs Recitations", 4 to "Recitations with Translations")
+internal val SECTIONS = linkedMapOf(1 to "التلاوات", 2 to "تراويح الحرمين", 3 to "الروايات الأخرى", 4 to "التلاوات مع الترجمة")
 
 internal fun normalize(value: String): String = Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFD)
     .replace(Regex("[\\u0300-\\u036f\\u064b-\\u065f\\u0670ـ]"), "")

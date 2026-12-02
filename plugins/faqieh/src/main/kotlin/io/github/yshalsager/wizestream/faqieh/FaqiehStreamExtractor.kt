@@ -45,7 +45,7 @@ class FaqiehStreamExtractor(private val provider: FaqiehService, handler: LinkHa
     override fun getRelatedItems() = MultiInfoItemsCollector(serviceId).apply {
         // shortcut: disable host auto-enqueue for this Related action, until the SDK supports manual-only actions.
         val video = provider.mediaItem(row, true, ref.seconds)
-        if (video.serviceId != serviceId) addAll(listOf(video.apply { name = "Play video — ${row.label()}" }))
+        if (video.serviceId != serviceId) addAll(listOf(video.apply { name = "مشاهدة الفيديو — ${row.label()}" }))
         addAll(provider.directoryItems())
         addAll(provider.api.cachedMedia().filter { it.resourceId() != ref.number }.take(12).map { provider.mediaItem(it, false) })
     }

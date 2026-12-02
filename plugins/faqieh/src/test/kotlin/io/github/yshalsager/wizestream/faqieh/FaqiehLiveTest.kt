@@ -54,7 +54,7 @@ class FaqiehLiveTest {
         val audio = service.getStreamExtractor("https://faqieh.com/ar/media/493213?t=1").apply { fetchPage() }
         assertEquals(service.serviceId, audio.serviceId)
         assertEquals(1L, audio.timeStamp)
-        val shortcut = audio.relatedItems!!.items.first { it.name.startsWith("Play video — ") }
+        val shortcut = audio.relatedItems!!.items.first { it.name.startsWith("مشاهدة الفيديو — ") }
         assertEquals(NewPipe.getService("YouTube").serviceId, shortcut.serviceId)
         assertTrue(shortcut.url.endsWith("t=1s"))
         val speaker = service.getChannelExtractor(audio.uploaderUrl).apply { fetchPage() }

@@ -7,6 +7,7 @@ internal data class TilawatFeed(val ref: TilawatUrls.Ref, val name: String) {
 
 // shortcut: offline picker snapshot of verified nonempty collections; refresh when the site's catalog changes.
 // Public Quran hierarchy checked 2026-12-01: 34 Makkah + 27 Madinah direct-recording leaves, no fabricated counts.
+internal val TILAWAT_FEED_LABELS = mapOf("Recent — Makkah" to "أحدث التلاوات — الحرم المكي", "Random — Makkah" to "تلاوات عشوائية — الحرم المكي", "Recent — Madinah" to "أحدث التلاوات — الحرم النبوي", "Random — Madinah" to "تلاوات عشوائية — الحرم النبوي")
 internal val TILAWAT_FEEDS = TilawatUrls.mosques.flatMap { mosque ->
     listOf("recent", "random").map { feed ->
         TilawatFeed(TilawatUrls.Ref("/$feed", mosque, type = "feed"), "${feed.replaceFirstChar { it.uppercase() }} — ${mosque.replaceFirstChar { it.uppercase() }}")

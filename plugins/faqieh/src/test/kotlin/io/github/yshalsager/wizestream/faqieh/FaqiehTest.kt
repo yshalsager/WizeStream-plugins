@@ -52,7 +52,7 @@ class FaqiehTest {
         val created = entry.createService(54321, context)
         assertEquals(54321, created.serviceId)
         assertEquals(manifest.getString("name"), created.serviceInfo.name)
-        assertEquals(1, manifest.getInt("versionCode"))
+        assertEquals(5, manifest.getInt("versionCode"))
         assertEquals("boolean", manifest.getArray("settings").getObject(0).getString("type"))
         val icon = ImageIO.read(javaClass.getResource("/icon.png"))
         assertEquals(256, icon.width)
@@ -254,7 +254,7 @@ class FaqiehTest {
         val before = downloader.requests.size
         val related = extractor.relatedItems!!.items
         assertEquals(6, related.size)
-        assertTrue(related.first().name.startsWith("Play video — "))
+        assertTrue(related.first().name.startsWith("مشاهدة الفيديو — "))
         assertEquals(NewPipe.getService("YouTube").serviceId, related.first().serviceId)
         assertEquals(before, downloader.requests.size)
     }
@@ -358,7 +358,7 @@ class FaqiehTest {
         val audio = service.getStreamExtractor("faqieh://media/1?mode=audio&t=42").apply { fetchPage() }
         val before = downloader.requests.size
         val shortcut = audio.relatedItems!!.items.filterIsInstance<StreamInfoItem>().single()
-        assertTrue(shortcut.name.startsWith("Play video — "))
+        assertTrue(shortcut.name.startsWith("مشاهدة الفيديو — "))
         assertEquals(NewPipe.getService("YouTube").serviceId, shortcut.serviceId)
         assertEquals(StreamType.VIDEO_STREAM, shortcut.streamType)
         assertTrue(shortcut.url.endsWith("t=42s"))
@@ -378,10 +378,10 @@ class FaqiehTest {
     }
 
     @Test fun `ten home entries expose paginated topic searches using server keywords`() {
-        assertEquals(setOf("Audio", "Video", "Tafsir", "Hadith", "Fiqh", "Seerah", "Aqeedah", "Usul al-Fiqh", "Arabic", "Tazkiyah"), service.kioskList.availableKiosks)
+        assertEquals(service.feedLabels.values.toSet(), service.kioskList.availableKiosks)
         for ((name, query) in service.topicQueries) {
             val factory = service.kioskList.getListLinkHandlerFactoryByType(name)
-            assertEquals(name, factory.fromUrl(factory.fromId(name).url).id)
+            assertEquals(service.feedLabels.getValue(name), factory.fromUrl(factory.fromId(name).url).id)
             val feed = service.kioskList.getExtractorById(name, null).apply { fetchPage() }
             assertEquals("faqieh://home/${name.lowercase().replace(' ', '-')}", feed.url)
             assertNotNull(FaqiehUrls.uri(feed.url))

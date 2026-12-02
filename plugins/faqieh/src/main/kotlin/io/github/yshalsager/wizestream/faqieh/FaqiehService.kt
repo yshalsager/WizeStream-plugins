@@ -7,7 +7,7 @@ import org.schabi.newpipe.extractor.comments.CommentsExtractor
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.exceptions.ParsingException
-import org.schabi.newpipe.extractor.kiosk.KioskList
+import io.github.yshalsager.wizestream.shared.ArabicKioskList
 import org.schabi.newpipe.extractor.linkhandler.LinkHandler
 import org.schabi.newpipe.extractor.linkhandler.LinkHandlerFactory
 import org.schabi.newpipe.extractor.linkhandler.ListLinkHandler
@@ -29,6 +29,7 @@ class FaqiehService(id: Int, private val preferences: PluginPreferences) : Strea
         "Aqeedah" to "العقيدة", "Usul al-Fiqh" to "أصول الفقه", "Arabic" to "العربية", "Tazkiyah" to "تزكية"
     )
 
+    internal val feedLabels = mapOf("Audio" to "الصوتيات", "Video" to "المرئيات", "Tafsir" to "التفسير", "Hadith" to "الحديث", "Fiqh" to "الفقه", "Seerah" to "السيرة", "Aqeedah" to "العقيدة", "Usul al-Fiqh" to "أصول الفقه", "Arabic" to "اللغة العربية", "Tazkiyah" to "التزكية")
     override fun getBaseUrl() = FaqiehUrls.BASE
     override fun getStreamLHFactory() = object : LinkHandlerFactory() {
         override fun onAcceptUrl(url: String) = FaqiehUrls.ref(url)?.kind == "media"
@@ -67,7 +68,7 @@ class FaqiehService(id: Int, private val preferences: PluginPreferences) : Strea
             return listOf("speakers", "media").flatMap { body.getObject(it).rows("results") }.map { it.label() }.distinct().take(10)
         }
     }
-    override fun getKioskList() = KioskList(this).apply {
+    override fun getKioskList() = ArabicKioskList(this, feedLabels).apply {
         (listOf("Audio", "Video") + topicQueries.keys).forEach { name ->
             val homeUrl = "faqieh://home/${name.lowercase().replace(' ', '-')}"
             val factory = object : ListLinkHandlerFactory() {
@@ -113,13 +114,13 @@ class FaqiehTabHandler(provider: FaqiehService) : FaqiehListHandler(provider, se
 }
 
 internal class FaqiehSearchHandler : SearchQueryHandlerFactory() {
-    private val modes = arrayOf("Audio", "Video", "Speakers", "Channels", "Playlists", "Transcript audio", "Transcript video")
+    private val modes = arrayOf("الصوتيات", "المرئيات", "العلماء", "القنوات", "قوائم التشغيل", "نصوص الصوتيات", "نصوص المرئيات")
         .mapIndexed { index, name -> FilterItem(index, name) }.toTypedArray()
     override fun getUrl(query: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?): String {
         val mode = contentFilter.orEmpty().firstOrNull()?.identifier ?: 0
         if (mode !in modes.indices || query.length > 500) throw ParsingException("Invalid Faqieh search")
         return "faqieh://search?q=${FaqiehUrls.encode(query)}&mode=$mode"
     }
-    override fun getAvailableContentFilter(): Filter = Filter.Builder(arrayOf(FilterGroup(0, "Content", true, modes))).build()
+    override fun getAvailableContentFilter(): Filter = Filter.Builder(arrayOf(FilterGroup(0, "المحتوى", true, modes))).build()
     override fun getFilterItem(filterId: Int): FilterItem? = modes.getOrNull(filterId)
 }

@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 package io.github.yshalsager.wizestream.quranicaudio
 
+import io.github.yshalsager.wizestream.shared.surahName
+
 import org.schabi.newpipe.extractor.MediaFormat
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.exceptions.ContentNotAvailableException
@@ -23,7 +25,7 @@ class QuranicAudioStreamExtractor(private val provider: QuranicAudioService, han
         val files = provider.files.cached(qari.id)
         if (files != null && track.surah !in files) throw ContentNotAvailableException("QuranicAudio recording not available")
     }
-    override fun getName() = "Surah ${track.surah} (${track.surah}) - ${qari.displayName}"
+    override fun getName() = "${surahName(track.surah)} — ${qari.displayName}"
     override fun getUploaderName() = qari.displayName
     override fun getUploaderUrl() = QuranicAudioUrls.channelUrl(qari.id.toString())
     override fun getUploaderAvatarUrl() = QuranicAudioUrls.ICON
@@ -31,7 +33,7 @@ class QuranicAudioStreamExtractor(private val provider: QuranicAudioService, han
     override fun getStreamType() = StreamType.AUDIO_STREAM
     override fun getLength() = provider.files.cached(qari.id)?.get(track.surah) ?: -1L
     override fun getDescription() = Description(
-        "Qari: ${qari.displayName}\nSection: ${qari.sectionName}\nSurah: ${track.surah}\nSource: ${qari.mediaUrl(track.surah)}",
+        "القارئ: ${qari.displayName}\nالقسم: ${qari.sectionName}\nالسورة: ${surahName(track.surah)}\nالمصدر: ${qari.mediaUrl(track.surah)}",
         Description.PLAIN_TEXT
     )
     override fun getAudioStreams(): List<AudioStream> = listOf(AudioStream.Builder()

@@ -6,7 +6,7 @@ import org.schabi.newpipe.extractor.StreamingService
 import org.schabi.newpipe.extractor.comments.CommentsExtractor
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.exceptions.ParsingException
-import org.schabi.newpipe.extractor.kiosk.KioskList
+import io.github.yshalsager.wizestream.shared.ArabicKioskList
 import org.schabi.newpipe.extractor.linkhandler.ChannelTabs
 import org.schabi.newpipe.extractor.linkhandler.LinkHandler
 import org.schabi.newpipe.extractor.linkhandler.LinkHandlerFactory
@@ -50,7 +50,7 @@ class ShawaredService(id: Int, preferences: PluginPreferences) : StreamingServic
                 .filter { matches(it, query) }.distinct().take(10)
         }
     }
-    override fun getKioskList() = KioskList(this).apply {
+    override fun getKioskList() = ArabicKioskList(this, mapOf("Recent" to "أحدث القصائد")).apply {
         SHAWARED_FEEDS.forEach { feed ->
             val handler = object : ListLinkHandlerFactory() {
                 override fun onAcceptUrl(url: String) = url == feed.url || (feed.key == "recent" && url == "${ShawaredUrls.BASE}/")
@@ -92,9 +92,9 @@ class ShawaredChannelTabHandler : ShawaredChannelHandler() {
     }
 }
 class ShawaredSearchHandler : SearchQueryHandlerFactory() {
-    private val modes = arrayOf(FilterItem(0, "Audio"), FilterItem(1, "Reciters"), FilterItem(2, "Poets"))
+    private val modes = arrayOf(FilterItem(0, "القصائد"), FilterItem(1, "الملقون"), FilterItem(2, "الشعراء"))
     override fun getUrl(query: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?) =
         "${ShawaredUrls.BASE}/search?q=${ShawaredUrls.encode(query)}&mode=${contentFilter.orEmpty().firstOrNull()?.identifier ?: 0}"
-    override fun getAvailableContentFilter(): Filter = Filter.Builder(arrayOf(FilterGroup(0, "Content", true, modes))).build()
+    override fun getAvailableContentFilter(): Filter = Filter.Builder(arrayOf(FilterGroup(0, "المحتوى", true, modes))).build()
     override fun getFilterItem(filterId: Int): FilterItem? = modes.getOrNull(filterId)
 }

@@ -66,8 +66,8 @@ class TilawatTest {
         assertEquals(context.getPluginId(), manifest.getString("pluginId"))
         assertEquals(manifest.getString("name"), created.serviceInfo.name)
         assertEquals(54321, created.serviceId)
-        assertEquals(8, manifest.getInt("versionCode"))
-        assertEquals("0.1.7", manifest.getString("versionName"))
+        assertEquals(9, manifest.getInt("versionCode"))
+        assertEquals("0.1.8", manifest.getString("versionName"))
         assertEquals("2.0", manifest.getString("apiVersion"))
         assertEquals(1056000, manifest.getInt("minHostVersionCode"))
         assertEquals(24, manifest.getInt("minAndroidSdk"))
@@ -138,7 +138,7 @@ class TilawatTest {
     @Test fun `home tabs parse separately and all four kiosks contain streams only without detail fanout`() {
         val original = setOf("Recent — Makkah", "Random — Makkah", "Recent — Madinah", "Random — Madinah")
         assertEquals(65, service.kioskList.availableKiosks.size)
-        assertTrue(service.kioskList.availableKiosks.containsAll(original))
+        assertTrue(service.kioskList.availableKiosks.containsAll(original.map { TILAWAT_FEED_LABELS[it] ?: it }))
         for (name in original) {
             val feed = service.kioskList.getExtractorById(name, null).apply { fetchPage() }
             val items = feed.initialPage.items
@@ -160,14 +160,14 @@ class TilawatTest {
         for (feed in TILAWAT_FEEDS) {
             val factory = kiosks.getListLinkHandlerFactoryByType(feed.name)
             val saved = restored(factory.fromId(feed.name))
-            assertEquals(feed.name, factory.fromUrl(saved.url).id)
+            assertEquals(TILAWAT_FEED_LABELS[feed.name] ?: feed.name, factory.fromUrl(saved.url).id)
             val ref = TilawatUrls.requireRef(saved.url)
             assertTrue(feed.matches(ref))
             assertTrue(ref.video)
             assertEquals("feed", ref.kind)
             assertEquals(0L, ref.seconds)
             val reopened = kiosks.getExtractorByUrl(saved.url, null)
-            assertEquals(feed.name, reopened.name)
+            assertEquals(TILAWAT_FEED_LABELS[feed.name] ?: feed.name, reopened.name)
         }
         assertTrue(downloader.requests.isEmpty())
         assertThrows(ParsingException::class.java) { kiosks.getExtractorByUrl(TilawatUrls.Ref("/quran/c/999", type = "collection-feed").url, null) }
@@ -423,7 +423,7 @@ class TilawatTest {
         val before = downloader.requests.size
         val related = audio.relatedItems!!.items
         val video = restored(related.filterIsInstance<StreamInfoItem>().single())
-        assertTrue(video.name.startsWith("Play video — "))
+        assertTrue(video.name.startsWith("مشاهدة الفيديو — "))
         assertEquals(NewPipe.getService("YouTube").serviceId, video.serviceId)
         assertTrue(video.url.endsWith("t=15s"))
         assertEquals("", video.uploaderUrl)
@@ -539,7 +539,7 @@ class TilawatTest {
         val fresh = service.kioskList.defaultKioskExtractor.apply { fetchPage() }
         assertTrue(fresh.initialPage.items.all { TilawatUrls.requireRef(it.url).video })
         val factory = service.kioskList.getListLinkHandlerFactoryByType("Recent — Makkah")
-        assertEquals("Recent — Makkah", factory.fromUrl(factory.fromId("Recent — Makkah").url).id)
+        assertEquals("أحدث التلاوات — الحرم المكي", factory.fromUrl(factory.fromId("Recent — Makkah").url).id)
     }
     @Test fun `cookie rotation expiration and path scope use only approved public session cookies`() {
         val api = TilawatApi(downloader)

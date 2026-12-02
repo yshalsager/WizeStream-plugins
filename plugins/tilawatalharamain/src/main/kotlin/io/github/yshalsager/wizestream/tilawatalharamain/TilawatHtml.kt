@@ -38,7 +38,7 @@ internal object TilawatHtml {
         }.lastOrNull()
         val audio = doc.select("audio source[src]").firstNotNullOfOrNull { TilawatUrls.audio(it.attr("src"), it.attr("type")) }
         val youtube = doc.select("iframe[src], a[href]").firstNotNullOfOrNull { TilawatUrls.youtube(it.attr(if (it.tagName() == "iframe") "src" else "href")) }
-        val name = title(doc.selectFirst("h2.title")).ifBlank { "Tilawat Al Haramain" }
+        val name = title(doc.selectFirst("h2.title")).ifBlank { "تلاوات الحرمين" }
         return TilawatPage(name, tracks, categories, audio, youtube, parent, doc.selectFirst("meta[name=description]")?.attr("content").orEmpty())
     }
 }

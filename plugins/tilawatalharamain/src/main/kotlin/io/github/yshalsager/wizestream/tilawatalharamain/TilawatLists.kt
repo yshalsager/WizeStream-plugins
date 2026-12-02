@@ -39,7 +39,7 @@ internal fun TilawatService.track(row: TilawatRow, ref: TilawatUrls.Ref) = Strea
     ref.copy(path = row.path, type = "site").url, row.name, StreamType.AUDIO_STREAM).apply {
     thumbnailUrl = row.image
     duration = -1
-    uploaderName = row.author.ifBlank { "Tilawat Al Haramain" }
+    uploaderName = row.author.ifBlank { "تلاوات الحرمين" }
     uploaderUrl = when {
         row.author.isBlank() -> ref.copy(path = "/", type = "site", seconds = 0).url
         row.path.startsWith("/quran/") -> ref.copy(path = row.path, type = "reciter", seconds = 0).url // shortcut: follow/unfollow on the opened page until host menus resolve aliases.
@@ -70,7 +70,7 @@ internal fun TilawatService.browse(ref: TilawatUrls.Ref): TilawatPage {
 internal fun TilawatService.selfPlaylist(ref: TilawatUrls.Ref, data: TilawatPage) = PlaylistInfoItem(serviceId,
     ref.copy(type = "playlist").url, data.name).apply {
     thumbnailUrl = TilawatUrls.ICON
-    uploaderName = "Tilawat Al Haramain"
+    uploaderName = "تلاوات الحرمين"
     uploaderUrl = ref.copy(type = "site").url
     streamCount = data.tracks.size.toLong()
 }
@@ -78,7 +78,7 @@ internal fun TilawatService.selfPlaylist(ref: TilawatUrls.Ref, data: TilawatPage
 class TilawatKioskExtractor(private val provider: TilawatService, handler: ListLinkHandler, kiosk: String) : KioskExtractor<StreamInfoItem>(provider, handler, kiosk) {
     private val ref = TilawatUrls.requireRef(handler.id)
     private lateinit var rows: List<StreamInfoItem>
-    override fun getName() = id
+    override fun getName() = TILAWAT_FEED_LABELS[id] ?: id
     override fun onFetchPage(downloader: Downloader) { rows = provider.api.page(ref).tracks.map { provider.track(it, ref) } }
     override fun getInitialPage(): InfoItemsPage<StreamInfoItem> { assertPageFetched(); return paginate(rows, ref.url, null) }
     override fun getPage(page: Page): InfoItemsPage<StreamInfoItem> { fetchPage(); return paginate(rows, ref.url, page) }
@@ -125,7 +125,7 @@ class TilawatPlaylistExtractor(private val provider: TilawatService, handler: Li
     }
     override fun getName() = data.name
     override fun getThumbnailUrl() = TilawatUrls.ICON
-    override fun getUploaderName() = data.parent?.name ?: "Tilawat Al Haramain"
+    override fun getUploaderName() = data.parent?.name ?: "تلاوات الحرمين"
     override fun getUploaderUrl() = ref.copy(path = data.parent?.path ?: ref.path, type = "site", seconds = 0).url
     override fun getUploaderAvatarUrl() = TilawatUrls.ICON
     override fun isUploaderVerified() = false

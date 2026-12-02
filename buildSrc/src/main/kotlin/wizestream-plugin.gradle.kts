@@ -20,7 +20,11 @@ repositories {
     maven("https://jitpack.io")
 }
 
-extensions.configure<KotlinJvmProjectExtension> { jvmToolchain(21) }
+extensions.configure<KotlinJvmProjectExtension> {
+    jvmToolchain(21)
+    sourceSets.named("main") { kotlin.srcDir(rootProject.file("shared/src/main/kotlin")) }
+    sourceSets.named("test") { kotlin.srcDir(rootProject.file("shared/src/test/kotlin")) }
+}
 val sdkJar = rootProject.file(
     providers.gradleProperty("pluginSdkJar").orElse(providers.environmentVariable("PLUGIN_SDK_JAR"))
         .orElse(".sdk/wizestream-plugin-api.jar").get()

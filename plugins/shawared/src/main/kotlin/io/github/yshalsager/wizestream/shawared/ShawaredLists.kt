@@ -31,7 +31,7 @@ internal fun ShawaredService.personItem(c: Catalog, kind: String, person: Person
 }
 internal fun ShawaredService.directories(): List<ChannelInfoItem> = listOf("reciters", "poets").map { kind ->
     ChannelInfoItem(serviceId, ShawaredUrls.channelUrl(kind), if (kind == "poets") "تصفح الشعراء" else "تصفح الملقين").apply {
-        description = "Shawared — Browse $kind. Follow and pin as a Channel home tab."
+        description = "تابع الدليل لإضافته إلى تبويبات الصفحة الرئيسية."
         subscriberCount = -1
         streamCount = -1
     }
@@ -105,10 +105,10 @@ class ShawaredChannelExtractor(private val provider: ShawaredService, handler: L
             biography = bundle.getObject("person").getString("bio", "")
         }
     }
-    override fun getName(): String = if ('/' !in id) "Shawared — ${if (id == "poets") "الشعراء" else "الملقون"}" else
+    override fun getName(): String = if ('/' !in id) "شوارد — ${if (id == "poets") "الشعراء" else "الملقون"}" else
         (if (id.startsWith("poets/")) catalog.poets else catalog.reciters).getValue(id.substringAfter('/')).name
     override fun getAvatarUrl() = ""
-    override fun getDescription() = if ('/' !in id) "Browse Shawared $id. Follow and pin this directory as a Channel home tab." else biography
+    override fun getDescription() = if ('/' !in id) "تابع الدليل لإضافته إلى تبويبات الصفحة الرئيسية." else biography
     override fun getSubscriberCount() = UNKNOWN_SUBSCRIBER_COUNT
     override fun getTabs() = listOf(provider.channelTabLHFactory.fromQuery(id, listOf(FilterItem(-1, channelTab(id))), emptyList()))
 }

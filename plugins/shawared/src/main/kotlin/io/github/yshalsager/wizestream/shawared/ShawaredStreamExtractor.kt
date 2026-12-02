@@ -84,7 +84,7 @@ class ShawaredStreamExtractor(private val provider: ShawaredService, handler: Li
         "الشاعر: $poet\nالإلقاء: $reciter\n\n" + poem.rows("abyat").joinToString("\n") { "${it.text("sadr")}\n${it.text("ajuz")}" } +
             "\n\nالمصدر: ${ShawaredUrls.BASE}/poems/${ref.poem}\n" +
             "النص المحرر والتوقيت: شوارد — الكتب المُيسّرة (EasyBooks)، CC BY-NC-SA 4.0\nhttps://creativecommons.org/licenses/by-nc-sa/4.0/\n" +
-            "Transcript converted from Shawared verse timings. Recordings belong to their reciters.", Description.PLAIN_TEXT
+            "النص المتزامن مستخرج من توقيت أبيات شوارد. حقوق التسجيلات لأصحابها.", Description.PLAIN_TEXT
     )
     override fun getAudioStreams(): List<AudioStream> = listOf(AudioStream.Builder().setId(selected.id)
         .setContent(ShawaredUrls.audio(selected.audio!!, ref.poem), true).setMediaFormat(MediaFormat.M4A).setAudioLocale("ar").build())

@@ -25,7 +25,7 @@ internal fun ownerRef(row: JsonObject, video: Boolean): FaqiehUrls.Ref? =
     row.rows("speakers").firstOrNull()?.let { FaqiehUrls.Ref("speakers", it.resourceId(), video) }
         ?: row.rows("channels").firstOrNull()?.let { FaqiehUrls.Ref("channels", it.resourceId(), video) }
 internal fun ownerName(row: JsonObject): String = row.rows("speakers").firstOrNull()?.label()
-    ?: row.rows("channels").firstOrNull()?.label() ?: "Faqieh"
+    ?: row.rows("channels").firstOrNull()?.label() ?: "فقيه"
 
 internal fun FaqiehService.mediaItem(row: JsonObject, video: Boolean, seconds: Long = 0): StreamInfoItem {
     val id = row.resourceId()
@@ -110,7 +110,7 @@ class FaqiehSearchExtractor(private val provider: FaqiehService, handler: Search
                 val id = resourceId(hit["medium_id"])
                 val time = transcriptTime(hit)
                 StreamInfoItem(serviceId, FaqiehUrls.Ref("media", id, mode == 6, time).url,
-                    "${hit.getString("formatted_timestamp", time.toString())} — ${hit.getString("medium_title", "Faqieh")}",
+                    "${hit.getString("formatted_timestamp", time.toString())} — ${hit.getString("medium_title", "فقيه")}",
                     if (mode == 6) StreamType.VIDEO_STREAM else StreamType.AUDIO_STREAM).apply {
                     shortDescription = hit.getString("content", "")
                     thumbnailUrl = FaqiehUrls.ICON
@@ -136,7 +136,7 @@ class FaqiehKioskExtractor(private val provider: FaqiehService, handler: ListLin
     private var initial: InfoItemsPage<StreamInfoItem> = InfoItemsPage.emptyPage()
     private val video = when (kiosk) { "Audio" -> false; "Video" -> true; else -> provider.preferVideo }
     private val query = provider.topicQueries[kiosk]
-    override fun getName() = id
+    override fun getName() = provider.feedLabels[id] ?: id
     override fun onFetchPage(downloader: Downloader) { initial = load(null, downloader) }
     private fun load(page: Page?, downloader: Downloader) = provider.collection("/media", query?.let { mapOf("q" to it) }.orEmpty(), downloader, url, page) {
         provider.mediaItem(it, video)

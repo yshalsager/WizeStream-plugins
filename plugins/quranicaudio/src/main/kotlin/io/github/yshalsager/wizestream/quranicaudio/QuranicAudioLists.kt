@@ -1,6 +1,8 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 package io.github.yshalsager.wizestream.quranicaudio
 
+import io.github.yshalsager.wizestream.shared.surahName
+
 import org.schabi.newpipe.extractor.InfoItem
 import org.schabi.newpipe.extractor.ListExtractor.InfoItemsPage
 import org.schabi.newpipe.extractor.Page
@@ -29,7 +31,7 @@ internal fun trackItem(provider: QuranicAudioService, qari: Qari, surah: Int): S
     val files = provider.files.cached(qari.id)
     if (files != null && surah !in files) return null
     return StreamInfoItem(
-        provider.serviceId, QuranicAudioUrls.Track(qari.id, null, surah).url, "Surah $surah ($surah) - ${qari.displayName}", StreamType.AUDIO_STREAM
+        provider.serviceId, QuranicAudioUrls.Track(qari.id, null, surah).url, "${surahName(surah)} — ${qari.displayName}", StreamType.AUDIO_STREAM
     ).apply {
         uploaderName = qari.displayName
         uploaderUrl = QuranicAudioUrls.channelUrl(qari.id.toString())
@@ -74,7 +76,7 @@ class QuranicAudioSearchExtractor(private val provider: QuranicAudioService, han
         val section = filters.firstOrNull { it in 101..104 }?.minus(100)
         val qariId = filters.firstOrNull { it > 10000 }?.minus(10000)
         val surah = filters.firstOrNull { it in 1001..1114 }?.minus(1000)
-        val matches = (1..114).filter { normalize("Surah $it ($it)").contains(query) }
+        val matches = (1..114).filter { normalize("${surahName(it)} Surah $it ($it)").contains(query) }
         val qaris = all.filter {
             (section == null || it.section == section) && (qariId == null || it.id == qariId) &&
                 (query.isBlank() || matches.isNotEmpty() || it.matches(query))
@@ -99,7 +101,7 @@ class QuranicAudioKioskExtractor(
     private val provider: QuranicAudioService, handler: ListLinkHandler, kiosk: String, private val section: Int?
 ) : KioskExtractor<StreamInfoItem>(provider, handler, kiosk) {
     private var items = emptyList<StreamInfoItem?>()
-    override fun getName() = id
+    override fun getName() = KIOSK_LABELS[id] ?: id
     override fun onFetchPage(downloader: Downloader) {
         items = provider.catalog.get(downloader).filter { section == null || it.section == section }.map { trackItem(provider, it, 1) }
     }
@@ -117,7 +119,7 @@ class QuranicAudioChannelExtractor(private val provider: QuranicAudioService, ha
     }
     override fun getName() = if (root) "QuranicAudio" else qaris.qari(id).displayName
     override fun getAvatarUrl() = QuranicAudioUrls.ICON
-    override fun getDescription() = if (root) "QuranicAudio full-surah MP3 recitations." else "${qaris.qari(id).displayName}\n${qaris.qari(id).sectionName}"
+    override fun getDescription() = if (root) "تلاوات القرآن الكريم بالسور الكاملة." else "${qaris.qari(id).displayName}\n${qaris.qari(id).sectionName}"
     override fun getSubscriberCount() = UNKNOWN_SUBSCRIBER_COUNT
     override fun getTabs(): List<ListLinkHandler> = listOf(ChannelTabs.TRACKS, ChannelTabs.PLAYLISTS).map {
         provider.channelTabLHFactory.fromQuery(id, listOf(FilterItem(-1, it)), emptyList())

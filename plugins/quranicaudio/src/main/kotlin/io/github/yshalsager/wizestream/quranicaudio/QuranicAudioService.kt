@@ -9,7 +9,8 @@ import org.schabi.newpipe.extractor.comments.CommentsExtractor
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.exceptions.ParsingException
 import org.schabi.newpipe.extractor.kiosk.KioskExtractor
-import org.schabi.newpipe.extractor.kiosk.KioskList
+import io.github.yshalsager.wizestream.shared.ArabicKioskList
+import io.github.yshalsager.wizestream.shared.surahName
 import org.schabi.newpipe.extractor.linkhandler.ChannelTabs
 import org.schabi.newpipe.extractor.linkhandler.LinkHandler
 import org.schabi.newpipe.extractor.linkhandler.LinkHandlerFactory
@@ -26,6 +27,8 @@ import org.schabi.newpipe.extractor.suggestion.SuggestionExtractor
 
 internal const val HOME_KIOSK = "Featured"
 internal val KIOSKS = linkedMapOf(HOME_KIOSK to null, "Recitations" to 1, "Haramain Taraweeh" to 2, "Non-Hafs Recitations" to 3, "With Translations" to 4)
+
+internal val KIOSK_LABELS = mapOf("Featured" to "مختارات", "Recitations" to "التلاوات", "Haramain Taraweeh" to "تراويح الحرمين", "Non-Hafs Recitations" to "الروايات الأخرى", "With Translations" to "التلاوات مع الترجمة")
 
 class QuranicAudioService(id: Int, preferences: PluginPreferences) :
     StreamingService(id, "QuranicAudio", listOf(ServiceInfo.MediaCapability.AUDIO)) {
@@ -52,11 +55,11 @@ class QuranicAudioService(id: Int, preferences: PluginPreferences) :
         override fun suggestionList(query: String): List<String> {
             val q = normalize(query)
             val qaris = catalog.get(NewPipe.getDownloader())
-            return (SECTIONS.values + qaris.flatMap { listOf(it.name, it.arabicName, it.path) } + (1..114).map { "Surah $it ($it)" })
+            return (SECTIONS.values + qaris.flatMap { listOf(it.name, it.arabicName, it.path) } + (1..114).map { surahName(it) })
                 .filter { it.isNotBlank() && normalize(it).contains(q) }.distinct().take(10)
         }
     }
-    override fun getKioskList() = object : KioskList(this) {
+    override fun getKioskList() = object : ArabicKioskList(this, KIOSK_LABELS) {
         // Existing v1 home tabs may still refer to the old root kiosk.
         override fun getExtractorById(id: String, page: Page?, localization: Localization?): KioskExtractor<*> =
             super.getExtractorById(if (id == "root") HOME_KIOSK else id, page, localization)
@@ -107,20 +110,20 @@ class QuranicAudioChannelTabHandler : QuranicAudioListHandler(false) {
 }
 
 internal class QuranicAudioSearchHandler(private val service: QuranicAudioService) : SearchQueryHandlerFactory() {
-    private val modes = arrayOf(FilterItem(0, "Audio"), FilterItem(1, "Reciters"), FilterItem(2, "Playlists"))
-    private val sections = arrayOf(FilterItem(100, "All sections")) + SECTIONS.map { (id, name) -> FilterItem(100 + id, name) }
-    private val surahs = arrayOf(FilterItem(1000, "All surahs")) + (1..114).map { FilterItem(1000 + it, "Surah $it") }
+    private val modes = arrayOf(FilterItem(0, "التلاوات"), FilterItem(1, "القراء"), FilterItem(2, "المصاحف"))
+    private val sections = arrayOf(FilterItem(100, "جميع الأقسام")) + SECTIONS.map { (id, name) -> FilterItem(100 + id, name) }
+    private val surahs = arrayOf(FilterItem(1000, "جميع السور")) + (1..114).map { FilterItem(1000 + it, surahName(it)) }
     override fun getUrl(query: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?) =
         "${QuranicAudioUrls.BASE}/search?q=${URLEncoder.encode(query, "UTF-8")}" +
             "&mode=${contentFilter.orEmpty().firstOrNull()?.identifier ?: 0}" +
             "&filters=${sortFilter.orEmpty().joinToString(",") { it.identifier.toString() }}"
 
-    override fun getAvailableContentFilter(): Filter = Filter.Builder(arrayOf(FilterGroup(0, "Content", true, modes))).build()
+    override fun getAvailableContentFilter(): Filter = Filter.Builder(arrayOf(FilterGroup(0, "المحتوى", true, modes))).build()
     override fun getAvailableSortFilter(): Filter {
         // shortcut: reciter choices need a loaded catalog; preload off-thread if the host adds async filter loading.
-        val qaris = arrayOf(FilterItem(10000, "All reciters")) + service.catalog.snapshot().map { FilterItem(10000 + it.id, it.displayName) }
+        val qaris = arrayOf(FilterItem(10000, "جميع القراء")) + service.catalog.snapshot().map { FilterItem(10000 + it.id, it.displayName) }
         return Filter.Builder(arrayOf(
-            FilterGroup(10, "Section", true, sections), FilterGroup(11, "Surah", true, surahs), FilterGroup(12, "Reciter", true, qaris)
+            FilterGroup(10, "القسم", true, sections), FilterGroup(11, "السورة", true, surahs), FilterGroup(12, "القارئ", true, qaris)
         )).build()
     }
     override fun getContentFilterSortFilterVariant(contentFilterId: Int) = availableSortFilter
@@ -128,8 +131,8 @@ internal class QuranicAudioSearchHandler(private val service: QuranicAudioServic
         filterId in 0..2 -> modes[filterId]
         filterId in 100..104 -> sections[filterId - 100]
         filterId in 1000..1114 -> surahs[filterId - 1000]
-        filterId == 10000 -> FilterItem(10000, "All reciters")
-        filterId > 10000 -> FilterItem(filterId, service.catalog.snapshot().find { it.id == filterId - 10000 }?.displayName ?: "Qari ${filterId - 10000}")
+        filterId == 10000 -> FilterItem(10000, "جميع القراء")
+        filterId > 10000 -> FilterItem(filterId, service.catalog.snapshot().find { it.id == filterId - 10000 }?.displayName ?: "القارئ ${filterId - 10000}")
         else -> null
     }
 }

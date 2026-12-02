@@ -14,9 +14,9 @@ import org.schabi.newpipe.extractor.search.filter.FilterItem
 
 internal fun FaqiehService.directoryItems(video: Boolean = preferVideo): List<ChannelInfoItem> = FaqiehUrls.directories.map { kind ->
     val directory = FaqiehUrls.Directory(kind, video)
-    ChannelInfoItem(serviceId, directory.url, "Browse $kind").apply {
+    ChannelInfoItem(serviceId, directory.url, directory.name).apply {
         thumbnailUrl = FaqiehUrls.ICON
-        description = "Browse all Faqieh $kind. Follow this directory to add it as a channel home tab."
+        description = "تابع هذا الدليل لإضافته إلى تبويبات الصفحة الرئيسية."
         streamCount = -1
         subscriberCount = -1
     }
@@ -28,7 +28,7 @@ class FaqiehDirectoryExtractor(private val provider: FaqiehService, handler: Lis
     override fun onFetchPage(downloader: Downloader) = Unit
     override fun getName() = directory.name
     override fun getAvatarUrl() = FaqiehUrls.ICON
-    override fun getDescription() = "Browse Faqieh ${directory.kind}. Follow this directory, then select it in the host's channel home-tab settings."
+    override fun getDescription() = "تابع هذا الدليل ثم اختره من إعدادات تبويبات الصفحة الرئيسية."
     override fun getSubscriberCount() = UNKNOWN_SUBSCRIBER_COUNT
     override fun getTabs() = listOf(provider.channelTabLHFactory.fromQuery(directory.key, listOf(FilterItem(-1, directory.tab)), emptyList()))
 }

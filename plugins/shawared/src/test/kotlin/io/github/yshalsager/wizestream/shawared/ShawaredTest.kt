@@ -97,7 +97,7 @@ class ShawaredTest {
     }
 
     @Test fun `recent feed and search return actual recordings without per card requests`() {
-        assertEquals(SHAWARED_FEEDS.map { it.name }.toSet(), service.kioskList.availableKiosks)
+        assertEquals(SHAWARED_FEEDS.map { if (it.key == "recent") "أحدث القصائد" else it.name }.toSet(), service.kioskList.availableKiosks)
         val home = service.kioskList.defaultKioskExtractor.apply { fetchPage() }
         assertEquals(2, home.initialPage.items.size)
         assertEquals(setOf("studio-take", "live-take"), home.initialPage.items.map { ShawaredUrls.track(it.url)!!.recording }.toSet())
@@ -116,11 +116,11 @@ class ShawaredTest {
         assertEquals(36, kiosks.availableKiosks.size)
         assertEquals(22, SHAWARED_FEEDS.count { it.key.startsWith("theme/") })
         assertEquals(13, SHAWARED_FEEDS.count { it.key.startsWith("reciter/") })
-        assertEquals("Recent", kiosks.defaultKioskId)
+        assertEquals("أحدث القصائد", kiosks.defaultKioskId)
         val urls = mutableSetOf<String>()
         for (feed in SHAWARED_FEEDS) {
             val handler = kiosks.getListLinkHandlerFactoryByType(feed.name)
-            assertEquals(feed.name, handler.fromUrl(feed.url).id)
+            assertEquals(if (feed.key == "recent") "أحدث القصائد" else feed.name, handler.fromUrl(feed.url).id)
             assertEquals(feed.url, handler.fromId(feed.name).url)
             assertTrue(urls.add(feed.url))
             assertEquals(feed.name, kiosks.getExtractorByUrl(feed.url, null).id)
@@ -168,7 +168,7 @@ class ShawaredTest {
         assertTrue(search.initialPage.items.all { it is ChannelInfoItem })
         assertEquals(3, search.initialPage.items.size)
         val directory = service.getChannelExtractor(search.initialPage.items.first().url).apply { fetchPage() }
-        assertTrue(directory.name.contains("Shawared"))
+        assertTrue(directory.name.contains("شوارد"))
         assertEquals(ChannelTabs.CHANNELS, directory.tabs.single().contentFilters.single().name)
         val people = service.getChannelTabExtractor(directory.tabs.single()).apply { fetchPage() }
         assertEquals(2, people.initialPage.items.size)
