@@ -92,24 +92,24 @@ class QuranicAudioTest {
     @Test fun `home details direct media and related items use host types`() {
         val kiosks = service.kioskList
         assertEquals(KIOSK_LABELS.values.toSet(), kiosks.availableKiosks)
-        assertEquals("مختارات", kiosks.defaultKioskId)
+        assertEquals("المكتبة الصوتية", kiosks.defaultKioskId)
         val home = kiosks.defaultKioskExtractor
         assertEquals("Featured", home.id)
-        assertEquals("مختارات", home.name)
+        assertEquals("المكتبة الصوتية", home.name)
         assertEquals("Featured", kiosks.getExtractorByUrl(QuranicAudioUrls.BASE, null).id)
         assertEquals("Featured", kiosks.getExtractorById("root", null).id)
         assertEquals(QuranicAudioUrls.BASE, kiosks.getListLinkHandlerFactoryByType("root").fromId("root").url)
         home.fetchPage()
-        assertEquals(3, home.initialPage.items.size)
+        assertEquals(24, home.initialPage.items.size)
         assertEquals("https://quranicaudio.com/apple-touch-icon.png", home.initialPage.items.first().thumbnailUrl)
-        assertEquals(0, downloader.durationRequests)
+        assertEquals(1, downloader.durationRequests)
         val detail = service.getStreamExtractor(home.initialPage.items.first().url)
         detail.fetchPage()
         assertEquals(12345, detail.serviceId)
         assertEquals(StreamType.AUDIO_STREAM, detail.streamType)
         assertTrue(detail.name.contains("الجهني"))
-        assertEquals(-1L, detail.length)
-        assertEquals(0, downloader.durationRequests)
+        assertEquals(43L, detail.length)
+        assertEquals(1, downloader.durationRequests)
         val audio = detail.audioStreams.single()
         assertEquals(MediaFormat.MP3, audio.format)
         assertEquals("https://download.quranicaudio.com/quran/abdullaah_3awwaad_al-juhaynee/001.mp3", audio.content)
@@ -127,7 +127,7 @@ class QuranicAudioTest {
         assertEquals(1, downloader.durationRequests)
     }
 
-    @Test fun `section feeds have distinct URLs filtered pages and no per reciter requests`() {
+    @Test fun `section feeds have distinct URLs and paginate actual available surahs`() {
         val catalog = JsonParser.array().from(downloader.body)
         catalog.add(com.grack.nanojson.JsonObject().apply {
             put("id", 6); put("name", "Translation Reciter"); put("relative_path", "translated/"); put("section_id", 4); put("file_formats", "mp3")
@@ -136,6 +136,7 @@ class QuranicAudioTest {
             put("id", id); put("name", "Taraweeh $id"); put("relative_path", "taraweeh_$id/"); put("section_id", 2); put("file_formats", "mp3")
         })
         downloader.body = JsonWriter.string(catalog)
+        for (qari in QuranicAudioCatalog.parse(downloader.body)) downloader.durationBodies[qari.id] = fileMetadata(listOf(2, 112), qari)
         val kiosks = service.kioskList
         val urls = mutableSetOf<String>()
         for ((name, section) in KIOSKS) {
@@ -144,7 +145,7 @@ class QuranicAudioTest {
             assertEquals(KIOSK_LABELS.getValue(name), feed.name)
             assertEquals(name, kiosks.getExtractorByUrl(feed.url, null).id)
             feed.fetchPage()
-            val expected = service.catalog.snapshot().filter { section == null || it.section == section }.map { "quranicaudio://surah/${it.id}/1" }
+            val expected = service.catalog.snapshot().filter { section == null || it.section == section }.flatMap { qari -> listOf(2, 112).map { "quranicaudio://surah/${qari.id}/$it" } }
             val actual = mutableListOf<String>()
             var page = feed.initialPage
             while (true) {
@@ -158,8 +159,8 @@ class QuranicAudioTest {
         val cursor = taraweeh.initialPage.nextPage
         assertThrows(ParsingException::class.java) { kiosks.getExtractorById("Featured", null).getPage(cursor) }
         assertThrows(ExtractionException::class.java) { kiosks.getExtractorByUrl("quranicaudio://kiosk/99", null) }
-        assertEquals(1, downloader.requests)
-        assertEquals(0, downloader.durationRequests)
+        assertTrue(downloader.durationRequests > 0)
+        assertEquals(downloader.durationRequests + 1, downloader.requests)
     }
 
     @Test fun `catalog cursors survive availability changes and cache eviction on every sampler surface`() {
@@ -176,20 +177,17 @@ class QuranicAudioTest {
             { service.getChannelTabExtractor(service.channelTabLHFactory.fromQuery("root", listOf(FilterItem(-1, ChannelTabs.TRACKS)), emptyList())) }
         )
         val firstPages = sources.map { it().apply { fetchPage() }.initialPage }
-        firstPages.forEach { assertEquals(24, it.items.size) }
-        downloader.durationBody = fileMetadata(emptyList())
-        service.getPlaylistExtractor("quranicaudio://playlist/qari/1").fetchPage()
-        val secondPages = sources.zip(firstPages).map { (create, first) -> create().getPage(first.nextPage) }
-        secondPages.forEach { assertEquals((123..146).map { "quranicaudio://surah/$it/1" }, it.items.map { item -> item.url }) }
+        firstPages.forEach { assertEquals((1..24).map { n -> "quranicaudio://surah/1/$n" }, it.items.map { item -> item.url }) }
         for (qari in service.catalog.snapshot().filter { it.id in 100..115 }) {
-            downloader.durationBody = fileMetadata(qari = qari)
+            downloader.durationBodies[qari.id] = fileMetadata(qari = qari)
             service.files.load(qari, downloader)
         }
         assertNull(service.files.cached(1))
-        sources.zip(secondPages).forEach { (create, second) ->
-            val last = create().getPage(second.nextPage)
-            assertEquals((147..159).map { "quranicaudio://surah/$it/1" }, last.items.map { it.url })
-            assertFalse(last.hasNextPage())
+        downloader.durationBodies[1] = fileMetadata(emptyList())
+        sources.zip(firstPages).forEach { (create, first) ->
+            val second = create().getPage(first.nextPage)
+            assertEquals((1..24).map { "quranicaudio://surah/100/$it" }, second.items.map { it.url })
+            assertEquals((25..48).map { "quranicaudio://surah/100/$it" }, create().getPage(second.nextPage).items.map { it.url })
         }
     }
 
@@ -275,6 +273,7 @@ class QuranicAudioTest {
         assertEquals(0L, playlist.streamCount)
         assertTrue(playlist.initialPage.items.isEmpty())
         assertNotNull(service.files.cached(1))
+        for (qari in service.catalog.snapshot().filter { it.id != 1 }) downloader.durationBodies[qari.id] = fileMetadata(qari = qari)
         val home = service.kioskList.defaultKioskExtractor.apply { fetchPage() }
         assertTrue(home.initialPage.items.none { it.url == "quranicaudio://surah/1/1" })
         assertThrows(ContentNotAvailableException::class.java) { service.getStreamExtractor("quranicaudio://surah/1/1").fetchPage() }
@@ -283,7 +282,7 @@ class QuranicAudioTest {
     @Test fun `search modes section qari and surah filters work without unrelated fallback`() {
         val search = service.getSearchExtractor("juhani")
         search.fetchPage()
-        assertEquals(listOf("quranicaudio://surah/1/1"), search.initialPage.items.map { it.url })
+        assertEquals((1..24).map { "quranicaudio://surah/1/$it" }, search.initialPage.items.map { it.url })
         val selected = service.getSearchExtractor("", emptyList(), listOf(FilterItem(10001, "Qari"), FilterItem(1112, "Surah 112")))
         selected.fetchPage()
         assertEquals("quranicaudio://surah/1/112", selected.initialPage.items.single().url)
@@ -293,11 +292,12 @@ class QuranicAudioTest {
         assertTrue(section.initialPage.items.single() is ChannelInfoItem)
         val playlists = service.getSearchExtractor("juhani", listOf(FilterItem(2, "Playlists")), emptyList())
         playlists.fetchPage()
-        assertEquals(-1L, (playlists.initialPage.items.single() as PlaylistInfoItem).streamCount)
+        assertEquals(114L, (playlists.initialPage.items.single() as PlaylistInfoItem).streamCount)
         val empty = service.getSearchExtractor("no matching reciter")
         empty.fetchPage()
         assertTrue(empty.initialPage.items.isEmpty())
-        assertEquals(1, downloader.requests)
+        assertEquals(2, downloader.requests)
+        assertEquals(1, downloader.durationRequests)
     }
 
     @Test fun `all playlist pages have exactly 114 distinct surahs and cursors survive serialization`() {
@@ -341,7 +341,7 @@ class QuranicAudioTest {
         val root = service.getChannelExtractor(QuranicAudioUrls.BASE)
         root.fetchPage()
         assertEquals("QuranicAudio", root.name)
-        assertEquals(3, root.initialPage.items.size)
+        assertEquals(24, root.initialPage.items.size)
     }
 
     @Test fun `filter snapshots do not wait for a pending catalog fetch`() {
@@ -486,7 +486,7 @@ class QuranicAudioTest {
         assertTrue(service.searchQHFactory.availableSortFilter.filterGroups.last().filterItems.size > 1)
         for (query in listOf("Haramain Taraweeh", "تراويح الحرمين")) {
             val result = service.getSearchExtractor(query).apply { fetchPage() }.initialPage.items
-            assertEquals("quranicaudio://surah/2/1", result.single().url)
+            assertEquals((1..24).map { "quranicaudio://surah/2/$it" }, result.map { it.url })
         }
     }
 }

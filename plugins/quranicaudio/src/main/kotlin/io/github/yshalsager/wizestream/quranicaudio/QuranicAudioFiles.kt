@@ -19,20 +19,15 @@ internal class QuranicAudioFiles {
 
     fun load(qari: Qari, downloader: Downloader): Map<Int, Long>? {
         cached(qari.id)?.let { return it }
-        return synchronized(this) {
-            cached(qari.id)?.let { return it }
-            val files = try {
-                val response = downloader.get("${QuranicAudioUrls.BASE}/quran/${qari.id}/__data.json")
-                if (response.responseCode() !in 200..299) throw ParsingException("QuranicAudio file list unavailable")
-                parse(response.responseBody(), qari)
-            } catch (_: IOException) {
-                return null
-            } catch (_: ExtractionException) {
-                return null
-            }
-            synchronized(cache) { cache[qari.id] = files }
-            files
+        val files = try {
+            parse(readMetadata("${QuranicAudioUrls.BASE}/quran/${qari.id}/__data.json", downloader), qari)
+        } catch (_: IOException) {
+            return null
+        } catch (_: ExtractionException) {
+            return null
         }
+        synchronized(cache) { cache[qari.id] = files }
+        return files
     }
 
     companion object {

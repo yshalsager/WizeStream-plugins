@@ -27,8 +27,7 @@ import org.schabi.newpipe.extractor.stream.StreamType
 internal fun List<Qari>.qari(id: String): Qari = firstOrNull { it.id.toString() == id }
     ?: throw ContentNotAvailableException("QuranicAudio reciter not found")
 
-internal fun trackItem(provider: QuranicAudioService, qari: Qari, surah: Int): StreamInfoItem? {
-    val files = provider.files.cached(qari.id)
+internal fun trackItem(provider: QuranicAudioService, qari: Qari, surah: Int, files: Map<Int, Long>? = provider.files.cached(qari.id)): StreamInfoItem? {
     if (files != null && surah !in files) return null
     return StreamInfoItem(
         provider.serviceId, QuranicAudioUrls.Track(qari.id, null, surah).url, "${surahName(surah)} — ${qari.displayName}", StreamType.AUDIO_STREAM
@@ -43,7 +42,7 @@ internal fun trackItem(provider: QuranicAudioService, qari: Qari, surah: Int): S
 
 internal fun listedTracks(provider: QuranicAudioService, qari: Qari, downloader: Downloader): List<StreamInfoItem> {
     val files = provider.files.load(qari, downloader) ?: throw ExtractionException("QuranicAudio track list unavailable; please try again")
-    return files.keys.mapNotNull { trackItem(provider, qari, it) }
+    return files.keys.mapNotNull { trackItem(provider, qari, it, files) }
 }
 
 internal fun playlistItem(provider: QuranicAudioService, qari: Qari) = PlaylistInfoItem(provider.serviceId, QuranicAudioUrls.playlistUrl(qari.id.toString()), qari.displayName).apply {
@@ -68,9 +67,9 @@ internal fun <T : InfoItem> itemPage(items: List<T?>, page: Page?, owner: String
 }
 
 class QuranicAudioSearchExtractor(private val provider: QuranicAudioService, handler: SearchQueryHandler) : SearchExtractor(provider, handler) {
-    private var items = emptyList<InfoItem?>()
-    override fun onFetchPage(downloader: Downloader) {
-        val all = provider.catalog.get(downloader)
+    private var initial: InfoItemsPage<InfoItem> = InfoItemsPage.emptyPage()
+    private fun load(page: Page?, d: Downloader): InfoItemsPage<InfoItem> {
+        val all = provider.catalog.get(d)
         val query = normalize(searchString)
         val filters = linkHandler.sortFilter.orEmpty().map { it.identifier }
         val section = filters.firstOrNull { it in 101..104 }?.minus(100)
@@ -81,8 +80,12 @@ class QuranicAudioSearchExtractor(private val provider: QuranicAudioService, han
             (section == null || it.section == section) && (qariId == null || it.id == qariId) &&
                 (query.isBlank() || matches.isNotEmpty() || it.matches(query))
         }
-        items = when (linkHandler.contentFilters.firstOrNull()?.identifier ?: 0) {
-            0 -> qaris.flatMap { qari -> (surah?.let(::listOf) ?: matches.takeIf { query.isNotBlank() && it.isNotEmpty() } ?: listOf(1)).map { trackItem(provider, qari, it) } }
+        val items = when (linkHandler.contentFilters.firstOrNull()?.identifier ?: 0) {
+            0 -> {
+                val selected = surah?.let(::listOf) ?: matches.takeIf { query.isNotBlank() && it.isNotEmpty() }
+                val p = provider.recordingPage(url, qaris, page, d, selected ?: (1..114).toList(), selected ?: listOf(1))
+                return InfoItemsPage(p.items.toList<InfoItem>(), p.nextPage, p.errors)
+            }
             1 -> qaris.map { qari -> ChannelInfoItem(serviceId, QuranicAudioUrls.channelUrl(qari.id.toString()), qari.displayName).apply {
                 thumbnailUrl = QuranicAudioUrls.ICON
                 description = qari.sectionName
@@ -92,21 +95,22 @@ class QuranicAudioSearchExtractor(private val provider: QuranicAudioService, han
             2 -> qaris.map { playlistItem(provider, it) }
             else -> throw ParsingException("Unsupported QuranicAudio search mode")
         }
+        return itemPage(items, page, url)
     }
-    override fun getInitialPageInternal(): InfoItemsPage<InfoItem> { assertPageFetched(); return itemPage(items, null, url) }
-    override fun getPageInternal(page: Page): InfoItemsPage<InfoItem> { fetchPage(); return itemPage(items, page, url) }
+    override fun onFetchPage(downloader: Downloader) { initial = load(null, downloader) }
+    override fun getInitialPageInternal(): InfoItemsPage<InfoItem> { assertPageFetched(); return initial }
+    override fun getPageInternal(page: Page): InfoItemsPage<InfoItem> = load(page, downloader)
 }
 
 class QuranicAudioKioskExtractor(
     private val provider: QuranicAudioService, handler: ListLinkHandler, kiosk: String, private val section: Int?
 ) : KioskExtractor<StreamInfoItem>(provider, handler, kiosk) {
-    private var items = emptyList<StreamInfoItem?>()
+    private var initial: InfoItemsPage<StreamInfoItem> = InfoItemsPage.emptyPage()
     override fun getName() = KIOSK_LABELS[id] ?: id
-    override fun onFetchPage(downloader: Downloader) {
-        items = provider.catalog.get(downloader).filter { section == null || it.section == section }.map { trackItem(provider, it, 1) }
-    }
-    override fun getInitialPage(): InfoItemsPage<StreamInfoItem> { assertPageFetched(); return itemPage(items, null, url) }
-    override fun getPage(page: Page): InfoItemsPage<StreamInfoItem> { fetchPage(); return itemPage(items, page, url) }
+    private fun load(page: Page?, d: Downloader) = provider.recordingPage(url, provider.catalog.get(d).filter { section == null || it.section == section }, page, d)
+    override fun onFetchPage(downloader: Downloader) { initial = load(null, downloader) }
+    override fun getInitialPage(): InfoItemsPage<StreamInfoItem> { assertPageFetched(); return initial }
+    override fun getPage(page: Page): InfoItemsPage<StreamInfoItem> = load(page, downloader)
 }
 
 class QuranicAudioChannelExtractor(private val provider: QuranicAudioService, handler: ListLinkHandler) : ChannelExtractor(provider, handler) {
@@ -115,7 +119,7 @@ class QuranicAudioChannelExtractor(private val provider: QuranicAudioService, ha
     private val root get() = id == "root"
     override fun onFetchPage(downloader: Downloader) {
         qaris = provider.catalog.get(downloader)
-        items = if (root) qaris.map { trackItem(provider, it, 1) } else listedTracks(provider, qaris.qari(id), downloader)
+        items = if (root) emptyList() else listedTracks(provider, qaris.qari(id), downloader)
     }
     override fun getName() = if (root) "QuranicAudio" else qaris.qari(id).displayName
     override fun getAvatarUrl() = QuranicAudioUrls.ICON
@@ -124,23 +128,36 @@ class QuranicAudioChannelExtractor(private val provider: QuranicAudioService, ha
     override fun getTabs(): List<ListLinkHandler> = listOf(ChannelTabs.TRACKS, ChannelTabs.PLAYLISTS).map {
         provider.channelTabLHFactory.fromQuery(id, listOf(FilterItem(-1, it)), emptyList())
     }
-    override fun getInitialPage(): InfoItemsPage<StreamInfoItem> { assertPageFetched(); return itemPage(items, null, url) }
-    override fun getPage(page: Page): InfoItemsPage<StreamInfoItem> { fetchPage(); return itemPage(items, page, url) }
+    override fun getInitialPage(): InfoItemsPage<StreamInfoItem> { assertPageFetched(); return if (root) provider.recordingPage(url, qaris, null, downloader) else itemPage(items, null, url) }
+    override fun getPage(page: Page): InfoItemsPage<StreamInfoItem> {
+        if (root) return provider.recordingPage(url, provider.catalog.get(downloader), page, downloader)
+        fetchPage(); return itemPage(items, page, url)
+    }
 }
 
 class QuranicAudioChannelTabExtractor(private val provider: QuranicAudioService, handler: ListLinkHandler) : ChannelTabExtractor(provider, handler) {
     private var items = emptyList<InfoItem?>()
+    private var initial: InfoItemsPage<InfoItem> = InfoItemsPage.emptyPage()
+    private val library get() = id == "root" && tab == ChannelTabs.TRACKS
     override fun onFetchPage(downloader: Downloader) {
         val all = provider.catalog.get(downloader)
+        if (library) { initial = libraryPage(null, downloader); return }
         val qaris = if (id == "root") all else listOf(all.qari(id))
         items = when (tab) {
-            ChannelTabs.TRACKS -> if (id == "root") qaris.map { trackItem(provider, it, 1) } else listedTracks(provider, qaris.single(), downloader)
+            ChannelTabs.TRACKS -> listedTracks(provider, qaris.single(), downloader)
             ChannelTabs.PLAYLISTS -> qaris.map { playlistItem(provider, it) }
             else -> throw ParsingException("Unsupported QuranicAudio channel tab")
         }
     }
-    override fun getInitialPage(): InfoItemsPage<InfoItem> { assertPageFetched(); return itemPage(items, null, url) }
-    override fun getPage(page: Page): InfoItemsPage<InfoItem> { fetchPage(); return itemPage(items, page, url) }
+    private fun libraryPage(page: Page?, d: Downloader): InfoItemsPage<InfoItem> {
+        val p = provider.recordingPage(url, provider.catalog.get(d), page, d)
+        return InfoItemsPage(p.items.toList<InfoItem>(), p.nextPage, p.errors)
+    }
+    override fun getInitialPage(): InfoItemsPage<InfoItem> { assertPageFetched(); return if (library) initial else itemPage(items, null, url) }
+    override fun getPage(page: Page): InfoItemsPage<InfoItem> {
+        if (library) return libraryPage(page, downloader)
+        fetchPage(); return itemPage(items, page, url)
+    }
 }
 
 class QuranicAudioPlaylistExtractor(private val provider: QuranicAudioService, handler: ListLinkHandler) : PlaylistExtractor(provider, handler) {

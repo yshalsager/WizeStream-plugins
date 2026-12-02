@@ -4,6 +4,12 @@ package io.github.yshalsager.wizestream.quranicaudio
 import com.grack.nanojson.JsonObject
 import com.grack.nanojson.JsonParser
 import com.grack.nanojson.JsonWriter
+import java.io.ByteArrayInputStream
+import java.io.InputStream
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicInteger
+import org.schabi.newpipe.extractor.downloader.StreamingResponse
+import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.downloader.CancellableCall
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
@@ -50,21 +56,41 @@ internal class FixtureDownloader : Downloader() {
     var status = 200
     var durationRequests = 0
     var durationStatus = 200
-    var durationBody = fileMetadata()
+    private val defaultDurationBody = fileMetadata()
+    var durationBody = defaultDurationBody
+    val durationBodies = mutableMapOf<Int, String>()
+    val urls = CopyOnWriteArrayList<String>()
+    val closed = AtomicInteger()
+    var contentLength: String? = null
+    var stream: InputStream? = null
     var beforeResponse: (() -> Unit)? = null
     var beforeDurationResponse: (() -> Unit)? = null
     var body = javaClass.getResource("/fixtures/qaris.json")!!.readText()
-    override fun execute(request: Request): Response {
-        check(request.httpMethod() == "GET")
-        requests++
-        if (Regex("https://quranicaudio\\.com/quran/[1-9][0-9]*/__data\\.json").matches(request.url())) {
+    private fun response(url: String): Pair<Int, String> {
+        requests++; urls += url
+        if (Regex("https://quranicaudio\\.com/quran/[1-9][0-9]*/__data\\.json").matches(url)) {
             durationRequests++
             beforeDurationResponse?.invoke()
-            return Response(durationStatus, "Fixture", emptyMap(), durationBody, durationBody.toByteArray(), request.url())
+            val id = url.substringAfter("/quran/").substringBefore('/').toInt()
+            val text = durationBodies[id] ?: if (id == 1 || durationBody != defaultDurationBody) durationBody else
+                fileMetadata(qari = QuranicAudioCatalog.parse(body).first { it.id == id })
+            return durationStatus to text
         }
-        check(request.url() == QuranicAudioUrls.CATALOG) { "Unexpected network request: ${request.url()}" }
+        check(url == QuranicAudioUrls.CATALOG) { "Unexpected network request: $url" }
         beforeResponse?.invoke()
-        return Response(status, "Fixture", emptyMap(), body, body.toByteArray(), request.url())
+        return status to body
+    }
+    override fun execute(request: Request): Response {
+        check(request.httpMethod() == "GET")
+        val (code, text) = response(request.url())
+        return Response(code, "Fixture", emptyMap(), text, text.toByteArray(), request.url())
+    }
+    override fun getStreaming(url: String, headers: Map<String, List<String>>?, localization: Localization?, timeoutMs: Long): StreamingResponse {
+        check(timeoutMs == 30000L)
+        val (code, text) = response(url)
+        return object : StreamingResponse(code, contentLength?.let { mapOf("Content-Length" to listOf(it)) } ?: emptyMap(), stream ?: ByteArrayInputStream(text.toByteArray())) {
+            override fun close() { super.close(); closed.incrementAndGet() }
+        }
     }
     override fun executeAsync(request: Request, callback: AsyncCallback): CancellableCall = error("Async requests are not used")
 }

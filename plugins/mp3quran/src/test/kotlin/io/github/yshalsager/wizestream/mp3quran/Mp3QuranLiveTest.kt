@@ -20,8 +20,7 @@ import org.schabi.newpipe.extractor.search.filter.FilterItem
 import org.schabi.newpipe.extractor.stream.StreamInfo
 
 class Mp3QuranLiveTest {
-    @Test fun `catalog feeds playlists timing text and representative media are reachable with TV availability explicit`() {
-        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NORMAL).build()
+    private fun install(client: HttpClient) {
         NewPipe.init(object : Downloader() {
             override fun execute(request: Request): Response = error("Use streaming")
             override fun getStreaming(url: String, headers: Map<String, List<String>>?, localization: Localization?, timeoutMs: Long): StreamingResponse {
@@ -33,11 +32,38 @@ class Mp3QuranLiveTest {
             }
             override fun executeAsync(request: Request, callback: AsyncCallback): CancellableCall = error("Unused")
         })
+    }
+    @Test fun `expanded recording feeds follow actual surahs and cold continuations`() {
+        HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NORMAL).build().use { client ->
+            install(client)
+            val prefs = MemoryPreferences()
+            val service = Mp3QuranService(56789, prefs)
+            for (name in listOf("Recitations", "Recent reads")) {
+                val k = service.kioskList.getExtractorById(name, null).apply { fetchPage() }
+                assertEquals(24, k.initialPage.items.size); assertTrue(k.initialPage.hasNextPage())
+                assertTrue(k.initialPage.items.map { Mp3QuranUrls.key(service.streamLHFactory.fromUrl(it.url).id).ids.last() }.distinct().size > 1)
+                val more = Mp3QuranService(56789, prefs).kioskList.getExtractorById(name, null).getPage(k.initialPage.nextPage)
+                assertTrue(more.items.isNotEmpty())
+                assertTrue(k.initialPage.items.map { it.url }.intersect(more.items.map { it.url }.toSet()).isEmpty())
+            }
+        }
+    }
+    @Test fun `catalog feeds playlists timing text and representative media are reachable with TV availability explicit`() {
+        val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NORMAL).build()
+        install(client)
         val prefs = MemoryPreferences()
         val service = Mp3QuranService(56789, prefs)
         for (name in HOMES.keys) {
             val home = service.kioskList.getExtractorById(name, null).apply { fetchPage() }
             assertTrue(name, home.initialPage.items.isNotEmpty())
+            if (name in listOf("Recitations", "Recent reads")) {
+                assertTrue(home.initialPage.items.map { Mp3QuranUrls.key(service.streamLHFactory.fromUrl(it.url).id).ids.last() }.distinct().size > 1)
+                if (home.initialPage.hasNextPage()) {
+                    val more = Mp3QuranService(56789, prefs).kioskList.getExtractorById(name, null).getPage(home.initialPage.nextPage)
+                    assertTrue(more.items.isNotEmpty())
+                    assertTrue(home.initialPage.items.map { it.url }.intersect(more.items.map { it.url }.toSet()).isEmpty())
+                }
+            }
         }
         val reciters = service.getSearchExtractor(service.searchQHFactory.fromQuery("إبراهيم الأخضر", listOf(FilterItem(5, "Reciters")), emptyList())).apply { fetchPage() }
         assertTrue(reciters.initialPage.items.any { it.url == "mp3quran://reciter/1" })

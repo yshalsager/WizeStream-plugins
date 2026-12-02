@@ -91,7 +91,7 @@ class Mp3QuranTest {
     @Test fun `all six feeds load independently and never fetch Quran text per card`() {
         assertEquals(HOME_LABELS.values.toSet(), s.kioskList.availableKiosks)
         assertEquals("الإذاعات", s.kioskList.defaultKioskId)
-        val counts = mapOf("Radios" to 2, "Recitations" to 2, "Recent reads" to 3, "Tafsir" to 3, "Videos" to 3, "Live TV" to 2)
+        val counts = mapOf("Radios" to 2, "Recitations" to 7, "Recent reads" to 7, "Tafsir" to 3, "Videos" to 3, "Live TV" to 2)
         val urls = mutableSetOf<String>()
         for (name in HOMES.keys) {
             val feed = s.kioskList.getExtractorById(name, null).apply { fetchPage() }
@@ -107,7 +107,7 @@ class Mp3QuranTest {
 
     @Test fun `optional TV and video failures cannot break recitations`() {
         d.statuses["live-tv"] = 503; d.statuses["videos"] = 503
-        assertEquals(2, s.kioskList.getExtractorById("Recitations", null).apply { fetchPage() }.initialPage.items.size)
+        assertEquals(7, s.kioskList.getExtractorById("Recitations", null).apply { fetchPage() }.initialPage.items.size)
         assertTrue(stream("track/1/1/1").audioStreams.isNotEmpty())
         assertThrows(ExtractionException::class.java) { s.kioskList.getExtractorById("Live TV", null).fetchPage() }
     }

@@ -29,25 +29,24 @@ internal fun normalize(value: String): String = Normalizer.normalize(value.lower
     .replace(Regex("[^a-z0-9\\u0600-\\u06ff]+"), " ").trim()
 
 internal class QuranicAudioCatalog(private val preferences: PluginPreferences) {
-    private var fetchedAt = preferences.getString("catalog_fetched_at")?.toLongOrNull() ?: 0L
+    @Volatile private var fetchedAt = preferences.getString("catalog_fetched_at")?.toLongOrNull() ?: 0L
     @Volatile private var cached: List<Qari> = if (System.currentTimeMillis() - fetchedAt in 0 until MAX_AGE) {
         try { preferences.getString("catalog_json")?.let(::parse) ?: emptyList() } catch (_: ParsingException) { emptyList() }
     } else emptyList()
 
     fun snapshot(): List<Qari> = cached
 
-    @Synchronized
     fun get(downloader: Downloader): List<Qari> {
         val now = System.currentTimeMillis()
         if (cached.isNotEmpty() && now - fetchedAt in 0 until MAX_AGE) return cached
-        val response = downloader.get(QuranicAudioUrls.CATALOG, mapOf("Accept" to listOf("application/json")))
-        if (response.responseCode() !in 200..299) throw ParsingException("QuranicAudio catalog returned HTTP ${response.responseCode()}")
-        val body = response.responseBody()
+        val body = readMetadata(QuranicAudioUrls.CATALOG, downloader)
         val parsed = parse(body)
-        preferences.putString("catalog_json", body)
-        preferences.putString("catalog_fetched_at", now.toString())
-        fetchedAt = now
-        cached = parsed
+        synchronized(this) {
+            preferences.putString("catalog_json", body)
+            preferences.putString("catalog_fetched_at", now.toString())
+            cached = parsed
+            fetchedAt = now
+        }
         return parsed
     }
 

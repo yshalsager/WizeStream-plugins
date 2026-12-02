@@ -28,7 +28,7 @@ import org.schabi.newpipe.extractor.suggestion.SuggestionExtractor
 internal const val HOME_KIOSK = "Featured"
 internal val KIOSKS = linkedMapOf(HOME_KIOSK to null, "Recitations" to 1, "Haramain Taraweeh" to 2, "Non-Hafs Recitations" to 3, "With Translations" to 4)
 
-internal val KIOSK_LABELS = mapOf("Featured" to "مختارات", "Recitations" to "التلاوات", "Haramain Taraweeh" to "تراويح الحرمين", "Non-Hafs Recitations" to "الروايات الأخرى", "With Translations" to "التلاوات مع الترجمة")
+internal val KIOSK_LABELS = mapOf("Featured" to "المكتبة الصوتية", "Recitations" to "التلاوات", "Haramain Taraweeh" to "تراويح الحرمين", "Non-Hafs Recitations" to "الروايات الأخرى", "With Translations" to "التلاوات مع الترجمة")
 
 class QuranicAudioService(id: Int, preferences: PluginPreferences) :
     StreamingService(id, "QuranicAudio", listOf(ServiceInfo.MediaCapability.AUDIO)) {
@@ -62,9 +62,9 @@ class QuranicAudioService(id: Int, preferences: PluginPreferences) :
     override fun getKioskList() = object : ArabicKioskList(this, KIOSK_LABELS) {
         // Existing v1 home tabs may still refer to the old root kiosk.
         override fun getExtractorById(id: String, page: Page?, localization: Localization?): KioskExtractor<*> =
-            super.getExtractorById(if (id == "root") HOME_KIOSK else id, page, localization)
+            super.getExtractorById(if (id in listOf("root", "مختارات")) HOME_KIOSK else id, page, localization)
         override fun getListLinkHandlerFactoryByType(type: String): ListLinkHandlerFactory =
-            super.getListLinkHandlerFactoryByType(if (type == "root") HOME_KIOSK else type)
+            super.getListLinkHandlerFactoryByType(if (type in listOf("root", "مختارات")) HOME_KIOSK else type)
     }.apply {
         KIOSKS.forEach { (kiosk, section) ->
             val feedUrl = if (section == null) QuranicAudioUrls.BASE else "quranicaudio://kiosk/$section"
@@ -72,7 +72,7 @@ class QuranicAudioService(id: Int, preferences: PluginPreferences) :
                 override fun onAcceptUrl(url: String) = if (section == null) QuranicAudioUrls.channelId(url) == "root" else url == feedUrl
                 override fun getId(url: String): String = if (onAcceptUrl(url)) kiosk else throw ParsingException("Unsupported QuranicAudio feed URL")
                 override fun getUrl(id: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?): String {
-                    if (id != kiosk && !(section == null && id == "root")) throw ParsingException("Unknown QuranicAudio kiosk")
+                    if (id != kiosk && !(section == null && id in listOf("root", "مختارات"))) throw ParsingException("Unknown QuranicAudio kiosk")
                     return feedUrl
                 }
             }

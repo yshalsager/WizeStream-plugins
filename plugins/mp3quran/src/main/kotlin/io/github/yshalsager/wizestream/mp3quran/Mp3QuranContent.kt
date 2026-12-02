@@ -78,11 +78,10 @@ internal fun Mp3QuranService.references(mode: String, c: Core, selection: Select
             val surahSearch = if (words.isEmpty()) emptyMap() else c.surahs.mapValues { (id, name) -> fold("$name $id Surah $id") }
             for (r in reciters) {
                 if (selection.reciter != null && r.id != selection.reciter) continue
-                val moshafs = if (mode == "recitations") listOfNotNull(r.moshafs.firstOrNull { it.surahs.size == 114 } ?: r.moshafs.firstOrNull()) else r.moshafs
-                for (m in moshafs) {
+                for (m in r.moshafs) {
                     if (selection.riwayah != null && m.riwayah != selection.riwayah) continue
                     val canonical = c.moshaf(r.id, m.id) ?: continue
-                    val surahs = if (mode in listOf("recitations", "recent")) m.surahs.take(1) else m.surahs
+                    val surahs = m.surahs
                     val ownerSearch = if (words.isEmpty()) "" else fold("${r.name} ${m.name} ${c.riwayat[m.riwayah].orEmpty()}")
                     for (s in surahs) if (s in canonical.surahs && (selection.surah == null || selection.surah == s) &&
                         words.all { ownerSearch.contains(it) || surahSearch[s]?.contains(it) == true }) yield(Mp3QuranUrls.track(r.id, m.id, s))

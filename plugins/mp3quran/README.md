@@ -1,12 +1,12 @@
 # MP3Quran
 
-Native provider **3 / 0.1.2**, WizeStream **1.56.0+**, Android **API 24+**. Implemented, **unpublished and not device-tested**. No host changes, browser bridge, YouTube dependency or new runtime library.
+Native provider **4 / 0.1.3**, WizeStream **1.56.0+**, Android **API 24+**. Implemented, **unpublished and not device-tested**. No host changes, browser bridge, YouTube dependency or new runtime library.
 
 ## Browse and playback
 
 - **Six home feeds:** Radios (default), Recitations, Recent reads, Tafsir, Videos and Live TV. Add them through the host's home-feed picker; installation does not automatically add six tabs.
-- **Recitations** samples the first actually listed surah from one moshaf per reciter, preferring a complete 114-surah moshaf. It does not fabricate surah 1 for partial collections.
-- **Recent reads** samples the first available surah from recently updated API collections, not a purported latest individual recording. New collections are limited to identities in the current core catalog until its refresh.
+- **Recitations** now paginates every actually listed surah across all of each reciter's moshafs, including other riwayat and partial collections. It does not fabricate missing files or privilege one complete moshaf while hiding the others.
+- **Recent reads** now paginates actual available surahs from recently updated API collections in their upstream collection order, not a purported latest individual-recording timeline. New collections remain limited to identities in the current core catalog until its refresh.
 - **Audio, Radios, Live TV, Tafsir, Videos, Reciters and Playlists** search modes. Audio search lazily enumerates actual listed full-surah files; it is not ayah audio and never concatenates files.
 - Search normalizes Arabic diacritics/tatweel and common letter variants. Surah, reciter, riwayah, video-type and tafsir-source selectors are provided where relevant. Optional choices populate from already-loaded catalogs without network work in filter getters; Videos/Playlists also include cached video-only reciters. Select a surah for an exact match; free-text numeric words can match other metadata too.
 - Reciter channels expose **Tracks / Videos / Playlists**, including each real moshaf and its actual partial/full surah list. A video-only reciter can still open its real video channel even if absent from the audio catalog.
@@ -73,7 +73,13 @@ Synthetic fixtures cover all six feeds, URL boundaries, actual partial surahs, s
 
 Live checks cover real catalogs/feeds, a moshaf next page, reciter search, tafsir/videos, matched Hafs text/chapters, Arabic/English metadata and tiny MP3/tafsir/MP4/radio reads. Radio ignores Range as a continuous stream; the test reads 128 bytes and closes it. API-listed TV failures are reported explicitly. These checks do **not** prove Android decoding, physical seeking, background/car behavior, pinning/restoration, or live TV playback.
 
-Package: `plugins/mp3quran/build/plugin/mp3quran-3.ppp` from repository root. Version 3 adds Arabic feed/filter/browse labels without changing old IDs or URLs; current combined local test catalog: `build/testing/arabic-entries/index.json`. Version 2 replaces the placeholder waveform with the official mark adapted for host tinting; it can update the earlier same-publisher v1. Restart the app after updating to reload the service icon. The previously supplied v1 candidate is preserved. Local signing uses the existing publisher pair and a matching installation catalog; it does not publish or install. The publisher, host/SDK and shared packaged notices are unchanged; each changed provider has its own incremented version.
+Version4 adds regression tests for every moshaf/partial surah, complete cold feed traversal, language-preserving saved anchors and legacy sample anchors. Feed expansion remains lazy and adds no per-card requests or text/timing fetches. Old feed IDs/URLs, playlist identities and anchor format are unchanged.
+
+Version4 validation passed: **26 offline provider/shared tests**, the dedicated expanded-feed live check (first/next pages from cold services), root check (**279 tests across ten providers**), native DEX/signing/catalog integration and signed-catalog verification. Read-only review is clean. All 61 earlier package files remain byte-identical across the two Quran-provider updates.
+
+The broader legacy live check reached recitation/tafsir/video samples and text/timing successfully, but its API-listed `radio/1` desktop sample returned HTTP **500**. That broader run is **not** counted as passing, and does not establish an Android radio failure. No radio transport or substitute URL was changed for this feed task. Previously observed TV unavailability remains separate.
+
+Signed update: `build/testing/mp3quran-v4/index.json`, with `mp3quran-4.ppp` alongside it. The original publisher is retained, and earlier packages/catalogs, including combined v3, remain preserved. Refresh/restart after updating to clear cached sample feeds. No publication, installation or host change is performed.
 
 ## Rights
 

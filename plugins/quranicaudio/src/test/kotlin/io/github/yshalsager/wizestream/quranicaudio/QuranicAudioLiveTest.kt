@@ -13,22 +13,32 @@ import org.schabi.newpipe.extractor.downloader.CancellableCall
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
+import org.schabi.newpipe.extractor.downloader.StreamingResponse
+import org.schabi.newpipe.extractor.localization.Localization
 
 class QuranicAudioLiveTest {
     @Test fun `upstream catalog search playlist and first MP3 are reachable`() {
         val client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).followRedirects(HttpClient.Redirect.NORMAL).build()
         NewPipe.init(object : Downloader() {
-            override fun execute(request: Request): Response {
-                check(request.url() == QuranicAudioUrls.CATALOG || Regex("https://quranicaudio\\.com/quran/[1-9][0-9]*/__data\\.json").matches(request.url()))
-                val response = client.send(HttpRequest.newBuilder(URI(request.url())).timeout(Duration.ofSeconds(30)).GET().build(), HttpResponse.BodyHandlers.ofString())
-                return Response(response.statusCode(), "HTTP", response.headers().map(), response.body(), response.body().toByteArray(), response.uri().toString())
+            override fun execute(request: Request): Response = error("Use streaming")
+            override fun getStreaming(url: String, headers: Map<String, List<String>>?, localization: Localization?, timeoutMs: Long): StreamingResponse {
+                check(url == QuranicAudioUrls.CATALOG || Regex("https://quranicaudio\\.com/quran/[1-9][0-9]*/__data\\.json").matches(url))
+                val builder = HttpRequest.newBuilder(URI(url)).timeout(Duration.ofMillis(timeoutMs)).header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0").GET()
+                headers.orEmpty().forEach { (key, values) -> values.forEach { builder.header(key, it) } }
+                val response = client.send(builder.build(), HttpResponse.BodyHandlers.ofInputStream())
+                return StreamingResponse(response.statusCode(), response.headers().map(), response.body())
             }
             override fun executeAsync(request: Request, callback: AsyncCallback): CancellableCall = error("Unused")
         })
-        val service = QuranicAudioService(12345, MemoryPreferences())
+        val prefs = MemoryPreferences()
+        val service = QuranicAudioService(12345, prefs)
         val home = service.kioskList.defaultKioskExtractor
         home.fetchPage()
-        assertTrue(home.initialPage.items.isNotEmpty())
+        assertEquals(24, home.initialPage.items.size)
+        assertTrue(home.initialPage.items.map { QuranicAudioUrls.track(it.url)!!.surah }.distinct().size > 1)
+        val more = QuranicAudioService(12345, prefs).kioskList.defaultKioskExtractor.getPage(home.initialPage.nextPage)
+        assertTrue(more.items.isNotEmpty())
+        assertTrue(home.initialPage.items.map { it.url }.intersect(more.items.map { it.url }.toSet()).isEmpty())
         for (name in service.kioskList.availableKiosks) {
             val feed = service.kioskList.getExtractorById(name, null)
             feed.fetchPage()
@@ -39,7 +49,7 @@ class QuranicAudioLiveTest {
         assertTrue(search.initialPage.items.isNotEmpty())
         val details = service.getStreamExtractor(search.initialPage.items.first().url)
         details.fetchPage()
-        assertEquals(-1L, details.length)
+        assertTrue(details.length > 0)
         val channel = service.getChannelExtractor(details.uploaderUrl)
         channel.fetchPage()
         val playlists = service.getChannelTabExtractor(channel.tabs.last())
