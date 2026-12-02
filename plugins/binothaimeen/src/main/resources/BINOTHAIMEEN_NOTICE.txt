@@ -1,0 +1,9 @@
+Ibn Uthaymeen native provider code: AGPL-3.0-only.
+Behavioral reference: yshalsager/grayjay-plugins, revision
+ffd532d0764c278ee9180b3a42db4e9db6124971, binothaimeen provider.
+Official content/API: https://binothaimeen.net
+Recordings, official Q&A text and website branding belong to their respective
+rights holders and are not relicensed under AGPL. Official website icon adapted
+for transparent monochrome host tinting; provenance and unchanged source are in
+plugins/binothaimeen/artwork/. Integration, recording, text and artwork terms
+require review before public redistribution. No affiliation or endorsement claimed.

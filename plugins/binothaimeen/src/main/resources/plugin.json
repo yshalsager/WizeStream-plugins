@@ -1,0 +1,15 @@
+{
+  "pluginId": "io.github.yshalsager.wizestream.binothaimeen",
+  "name": "BinOthaimeen",
+  "versionCode": 1,
+  "versionName": "0.1.0",
+  "host": "wizestream",
+  "apiVersion": "2.0",
+  "author": "yshalsager",
+  "description": "المكتبة الصوتية للشيخ ابن عثيمين: أقسام متدرجة وقوائم صوتية وبحث ونصوص الأسئلة والأجوبة الرسمية.",
+  "entryClass": "io.github.yshalsager.wizestream.binothaimeen.BinOthaimeenPlugin",
+  "minHostVersionCode": 1056000,
+  "minAndroidSdk": 24,
+  "requiredCapabilities": [],
+  "icon": "icon.png"
+}
