@@ -1,0 +1,25 @@
+Sunnah Wadeha provider — AGPL-3.0-only (see LICENSE).
+Provider behavior adapted from yshalsager/grayjay-plugins, revision
+ffd532d0764c278ee9180b3a42db4e9db6124971:
+https://github.com/yshalsager/grayjay-plugins/tree/ffd532d0764c278ee9180b3a42db4e9db6124971/src/plugins/sunnahwadeha
+The native implementation uses the public JSON interface, not the Grayjay runtime.
+No code from the Sunnah Wadeha website frontend is bundled.
+
+Content source: السنة الواضحة — https://sunnahwadeha.com/
+The website states that all rights are reserved. Recordings, editorial text,
+book covers and branding belong to their respective rights holders; their
+availability through a public API/CDN is not a redistribution license.
+Review audio integration and artwork/content permissions before public release.
+No recordings or covers are bundled or mirrored. Test fixtures are synthetic.
+
+The bundled icon adapts the official calligraphy/ornament from
+https://sunnahwadeha.com/icons/apple-touch-icon.png for monochrome host tinting.
+The cream matte and black field become transparent; no replacement mark is drawn.
+Original artwork and provenance are in plugins/sunnahwadeha/artwork/ in the
+corresponding source. Artwork remains owned by its rights holders, is not
+relabeled as original AGPL artwork, and has no verified redistribution grant.
+The six bundled category names/IDs are factual catalog navigation labels.
+
+This provider supports public archived audio only. It does not expose accounts,
+institute material, hidden or future-visible lessons, progress, PDFs as audio,
+timed transcripts, fabricated speaker channels or WebRTC live broadcasts.

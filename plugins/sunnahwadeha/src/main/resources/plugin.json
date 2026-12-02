@@ -1,0 +1,16 @@
+{
+  "pluginId": "io.github.yshalsager.wizestream.sunnahwadeha",
+  "name": "Sunnah Wadeha",
+  "versionCode": 3,
+  "versionName": "0.1.2",
+  "host": "wizestream",
+  "apiVersion": "2.0",
+  "icon": "icon.png",
+  "minHostVersionCode": 1056000,
+  "minAndroidSdk": 24,
+  "requiredCapabilities": [],
+  "author": "yshalsager",
+  "entryClass": "io.github.yshalsager.wizestream.sunnahwadeha.SunnahWadehaPlugin",
+  "description": "Public archived Sunnah Wadeha audio lessons, topic feeds, search, and ordered book-explanation playlists. Live broadcasts are not supported.",
+  "issueUrl": "https://github.com/yshalsager/WizeStream-plugins/issues"
+}

@@ -1,0 +1,166 @@
+{
+  "series": [
+    {
+      "id": 7,
+      "title": "شرح كتاب تجريبي",
+      "scope": "public",
+      "category": {
+        "id": 1,
+        "name": "العقيدة"
+      },
+      "description": null,
+      "coverImage": {
+        "url": "https://cdn.sunnahwadeha.com/books/cover.png",
+        "sizes": {
+          "thumbnail": {
+            "url": "https://cdn.sunnahwadeha.com/books/cover-400.png"
+          }
+        }
+      },
+      "explainedBook": {
+        "author": {
+          "id": 99,
+          "name": "مؤلف الكتاب وليس المحاضر"
+        }
+      }
+    }
+  ],
+  "lessons": [
+    {
+      "id": 1,
+      "title": "الدرس الأول",
+      "series": {
+        "id": 7,
+        "title": "شرح كتاب تجريبي",
+        "scope": "public",
+        "category": {
+          "id": 1,
+          "name": "العقيدة"
+        },
+        "description": null,
+        "coverImage": {
+          "url": "https://cdn.sunnahwadeha.com/books/cover.png",
+          "sizes": {
+            "thumbnail": {
+              "url": "https://cdn.sunnahwadeha.com/books/cover-400.png"
+            }
+          }
+        },
+        "explainedBook": {
+          "author": {
+            "id": 99,
+            "name": "مؤلف الكتاب وليس المحاضر"
+          }
+        }
+      },
+      "order": 1,
+      "hidden": false,
+      "visibleFrom": null,
+      "createdAt": "2026-01-01T10:00:00Z",
+      "audioFile": {
+        "url": "https://cdn.sunnahwadeha.com/books/%D8%A7%D9%84%D9%83%D8%AA%D8%A7%D8%A8/1%20test.ogg",
+        "mimeType": "audio/ogg"
+      },
+      "description": {
+        "root": {
+          "type": "root",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "مقدمة الدرس"
+                },
+                {
+                  "type": "linebreak"
+                },
+                {
+                  "type": "text",
+                  "text": "الأبواب ١–٢٠"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "الخاتمة"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 2,
+      "title": "الدرس الثاني",
+      "series": {
+        "id": 7,
+        "title": "شرح كتاب تجريبي",
+        "scope": "public",
+        "category": {
+          "id": 1,
+          "name": "العقيدة"
+        },
+        "description": null,
+        "coverImage": {
+          "url": "https://cdn.sunnahwadeha.com/books/cover.png",
+          "sizes": {
+            "thumbnail": {
+              "url": "https://cdn.sunnahwadeha.com/books/cover-400.png"
+            }
+          }
+        },
+        "explainedBook": {
+          "author": {
+            "id": 99,
+            "name": "مؤلف الكتاب وليس المحاضر"
+          }
+        }
+      },
+      "order": 2,
+      "hidden": false,
+      "visibleFrom": null,
+      "createdAt": "2026-01-01T10:00:00Z",
+      "audioFile": {
+        "url": "https://cdn.sunnahwadeha.com/books/%D8%A7%D9%84%D9%83%D8%AA%D8%A7%D8%A8/2%20test.mp3",
+        "mimeType": "audio/mpeg"
+      },
+      "description": {
+        "root": {
+          "type": "root",
+          "children": [
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "مقدمة الدرس"
+                },
+                {
+                  "type": "linebreak"
+                },
+                {
+                  "type": "text",
+                  "text": "الأبواب ١–٢٠"
+                }
+              ]
+            },
+            {
+              "type": "paragraph",
+              "children": [
+                {
+                  "type": "text",
+                  "text": "الخاتمة"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
