@@ -1,0 +1,15 @@
+{
+  "pluginId": "io.github.yshalsager.wizestream.kalelm",
+  "name": "كنوز العلم",
+  "versionCode": 1,
+  "versionName": "0.1.0",
+  "host": "wizestream",
+  "apiVersion": "2.0",
+  "author": "yshalsager",
+  "description": "كنوز العلم: الدروس والمقاطع والمحاضرات والخطب المحدثة، وأرشيف القرآن والمنظومات من دروس الإمارات، والمشايخ والسلاسل والبحث والصوتيات.",
+  "entryClass": "io.github.yshalsager.wizestream.kalelm.KalelmPlugin",
+  "minHostVersionCode": 1056000,
+  "minAndroidSdk": 24,
+  "requiredCapabilities": [],
+  "icon": "icon.png"
+}
