@@ -62,6 +62,22 @@ Offline SDK/serialization tests, an opt-in live check of all 36 feed lists and n
 
 All lesson entry paths apply public-series scope, hidden and scheduled-visibility checks. Fresh filtered detail lookups recheck eligibility instead of trusting a cached card when the plugin resolves playback. Metadata uses bounded streaming reads and a small service-local cache without holding locks during network I/O. The service icon now uses the official calligraphy/ornament adapted for monochrome host tinting; source and provenance are under `plugins/sunnahwadeha/artwork/`. Version 2 updates the earlier v1 while preserving its archived test bytes; restart after updating to reload the icon. **Live/WebRTC, timed transcripts, private institute/account features, standalone book audio and PDF reading are not implemented.** No host changes or new dependencies are required. See the [provider README](plugins/sunnahwadeha/README.md) for URL/sharing and paging limitations, validation and rights. Unpublished and not device-tested; recording/artwork permissions still need review before a public combined-catalog release.
 
+## Arabic content entries — current unpublished candidates
+
+All seven providers expose Arabic main-feed entries, search modes/filter headings and generated browse labels. QuranicAudio now uses Arabic surah titles and available Arabic reciter names; its English search aliases remain supported. Old feed IDs, content URLs, numeric filter IDs, publisher keys and plugin identities are retained. The small [compiled-in label adapter](shared/README.md) accepts old and Arabic picker IDs without a host change or separately installed library. Host-owned channel-tab labels follow the host language; previously cached custom tab titles may need renaming/re-adding. Explicitly selected upstream catalog languages are respected.
+
+| Provider | Current local candidate |
+| --- | --- |
+| QuranicAudio | 2 / 0.1.1 |
+| Faqieh | 5 / 0.1.4 |
+| Shawared | 3 / 0.1.2 |
+| Tilawat Al Haramain | 9 / 0.1.8 |
+| MP3Quran | 3 / 0.1.2 |
+| Sunnah Wadeha | 3 / 0.1.2 |
+| AlBadr | 3 / 0.1.2 |
+
+Combined signed local test catalog: `build/testing/arabic-entries/index.json`, with all referenced packages alongside it. Versions exceed earlier supplied test versions, including Faqieh's v4 and Shawared's v2. Earlier signed test folders and published QuranicAudio v1 bytes are not replaced. This is not a public release or device acceptance receipt; no publication, installation or tab modification is performed automatically.
+
 ## MP3Quran: implemented, unpublished
 
 [`plugins/mp3quran`](plugins/mp3quran) adds **3 / 0.1.2** with six native feeds (Radios, Recitations, Recent reads, Tafsir, Videos, Live TV), seven search modes, surah/reciter/riwayah/source/type filters, reciter channels and pinnable browse directories. Moshaf playlists keep actual full/partial surah lists; tafsir chunks and video-type collections retain their own identities. MP3 audio, live radio and direct MP4 use native playback. **Both API-listed TV HLS URLs returned 404 during validation**; TV details report that outage rather than inventing a substitute. Native HLS handling is fixture-tested, not device-verified.
