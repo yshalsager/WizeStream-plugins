@@ -96,19 +96,28 @@ bytes with HTTP 206 from current Kalelm MP3s and archived Quran/poetry MP3s. A s
 old lesson file returned 404; no replacement was guessed. File existence is not
 probed for every card, so a valid metadata URL may still fail at the player.
 
-**The Java opt-in live check is currently blocked, not passed:** uncached current
-API requests returned HTTP **521**, while the archive returned a Cloudflare **403
-challenge** to that client. Earlier browser-style research responses are not a
-native playback acceptance receipt. No challenge bypass or host transport change
-was attempted. A signed installation candidate is withheld until live validation
-can be completed; Android decode/seek/pinning/restoration remain untested.
+**The Java opt-in live check has not passed:** initial current API requests returned
+HTTP **521**, while the archive returned a Cloudflare **403 challenge**. A later
+paired comparison used identical URLs/explicit headers and simultaneous starts:
+both Python and Java received byte-identical current API JSON with HTTP200, while
+the archive returned 200 to Python and 403/challenge to Java. HTTP/1.1 versus HTTP/2
+and other client defaults differed; no causal claim or Android failure is established.
+No challenge bypass or host transport change was attempted.
+
+At the owner's request, the signed **six-feed device candidate** is available at
+`build/testing/kalelm-v1/index.json`, with `kalelm-1.ppp` alongside it and the existing
+pinned publisher retained. `DEVICE_TEST.md` in that folder lists the pending checks.
+Signing and signed-catalog verification passed; neither archive feed was removed.
+No device was visible to ADB at preparation time, so nothing was installed and
+Android decode/seek/pinning/restoration remain untested.
 
 Final offline validation passed: **22 provider/shared tests**, root check covering
 **250 provider tests** across ten modules, nine build-logic unit tests, native DEX
 packaging, and disposable all-provider mock signing/catalog integration. Final
-read-only review is clean after the captured legacy-HTTP media fix. All 53 checked
-earlier package hashes are unchanged. Unsigned validation output:
-`plugins/kalelm/build/plugin/kalelm-1.ppp`; this is not a signed installation candidate.
+read-only review is clean after the captured legacy-HTTP media fix. All 54 pre-existing
+package output hashes were unchanged during device-candidate preparation. The package
+at `plugins/kalelm/build/plugin/kalelm-1.ppp` must be paired with its matching signed
+catalog; do not treat a standalone .ppp as an independently installable artifact.
 
 Official successor artwork, unchanged source and reproducible monochrome conversion
 are under `artwork/`. Artwork, recordings, text and integration rights remain public
