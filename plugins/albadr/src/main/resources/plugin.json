@@ -1,0 +1,15 @@
+{
+  "pluginId": "io.github.yshalsager.wizestream.albadr",
+  "name": "AlBadr",
+  "versionCode": 3,
+  "versionName": "0.1.2",
+  "host": "wizestream",
+  "apiVersion": "2.0",
+  "author": "yshalsager",
+  "description": "Official AlBadr archived MP3 lessons, category and series directories, ordered playlists, search, and conditional public Mixlr live audio.",
+  "entryClass": "io.github.yshalsager.wizestream.albadr.AlBadrPlugin",
+  "minHostVersionCode": 1056000,
+  "minAndroidSdk": 24,
+  "requiredCapabilities": [],
+  "icon": "icon.png"
+}

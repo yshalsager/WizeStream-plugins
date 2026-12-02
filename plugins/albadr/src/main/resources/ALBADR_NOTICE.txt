@@ -1,0 +1,27 @@
+AlBadr native provider — AGPL-3.0-only (see LICENSE).
+Adapted provider behavior and public Mixlr metadata knowledge from
+https://github.com/yshalsager/grayjay-plugins
+revision ffd532d0764c278ee9180b3a42db4e9db6124971,
+src/plugins/albadr/index.js and src/plugins/mixlr/index.js.
+No Grayjay runtime, generated JavaScript bundle, Mixlr player code, or WebView
+is included. HTML is parsed with host-provided Jsoup; networking/player types
+are supplied by WizeStream. Shared packaging notices are preserved separately.
+
+Official archive: https://www.al-badr.net/
+Official broadcast page: https://www.al-badr.net/streaming
+Official Mixlr channel: https://albadrnet.mixlr.com/
+Recordings, descriptions, website images and branding belong to their rights
+holders. Public web/API access is not a license to mirror recordings or reuse
+branding. Review recording, artwork and third-party integration terms before
+public release. The site specifically states that converting its audio lessons
+to printed books is not authorized; this plugin neither transcribes lessons
+nor generates books or synchronized subtitles.
+
+No recordings, content thumbnails, Mixlr scripts or captured real lesson fixtures
+are bundled. icon.png extracts the original البدر calligraphy from the official
+header wordmark at https://www.al-badr.net/assets/images/logo-albadr.png,
+removing the shadow and adapting it for monochrome host tinting. Original
+artwork and provenance are in plugins/albadr/artwork/ in the corresponding
+source. Artwork stays owned by its rights holders, is not relabeled as original
+AGPL artwork, and has no verified redistribution grant. Offline tests use
+synthetic HTML and channel/broadcast metadata.

@@ -6,6 +6,8 @@ pluginManagement {
 }
 
 rootProject.name = "wizestream-plugins"
+include(":albadr")
+project(":albadr").projectDir = file("plugins/albadr")
 include(":mp3quran")
 project(":mp3quran").projectDir = file("plugins/mp3quran")
 include(":sunnahwadeha")
