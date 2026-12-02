@@ -38,6 +38,17 @@ class BinOthaimeenLiveTest {
             val s = BinOthaimeenService(56789)
             val roots = s.api.roots(1, downloader).rows
             assertEquals(6, roots.size)
+            val library = s.kioskList.getExtractorById("المكتبة الصوتية", null).apply { fetchPage() }
+            assertTrue(library.initialPage.items.size > 3); assertTrue(library.initialPage.hasNextPage())
+            val more = BinOthaimeenService(56789).kioskList.getExtractorById("مختارات", null).getPage(library.initialPage.nextPage)
+            assertTrue(more.items.isNotEmpty())
+            assertTrue(library.initialPage.items.map { it.url }.intersect(more.items.map { it.url }.toSet()).isEmpty())
+            for (name in FOLDERS.keys) {
+                val feed = s.kioskList.getExtractorById(name, null).apply { fetchPage() }
+                assertTrue(name, feed.initialPage.items.isNotEmpty())
+            }
+            val browse = s.getSearchExtractor("").apply { fetchPage() }.initialPage.items
+            assertEquals(7, browse.size); assertTrue(browse.all { it is org.schabi.newpipe.extractor.channel.ChannelInfoItem })
             val parent = roots.first { it.count("children_count") > 0 }
             val child = s.api.children(parent.recordId(), 1, downloader).rows.first()
             assertEquals(child.title(), s.api.section(child.recordId(), downloader).title())

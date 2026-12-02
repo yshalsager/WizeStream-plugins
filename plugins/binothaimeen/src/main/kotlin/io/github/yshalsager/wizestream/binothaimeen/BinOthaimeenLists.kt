@@ -41,10 +41,6 @@ internal fun tabs(row: JsonObject?): List<String> = if (row == null) listOf(Chan
     if (row.count("many_lessons_count") > 0) add(ChannelTabs.TRACKS)
     if (row.count("children_count") > 0 || row.count("many_lessons_count") > 0) add(ChannelTabs.PLAYLISTS)
 }.ifEmpty { listOf(ChannelTabs.CHANNELS) }
-internal fun BinOthaimeenService.featured(d: Downloader): List<StreamInfoItem> = LEAVES.values.mapNotNull { id ->
-    api.lessons(id, 1, d).rows.firstOrNull { BinOthaimeenUrls.media(it["certificate_url"]) != null }
-}.distinctBy { it.recordId() }.map(::audioItem)
-
 internal fun <T : InfoItem> paged(owner: String, cursor: Page?, load: (Int) -> ApiPage, item: (JsonObject) -> T?): InfoItemsPage<T> {
     val prefix = "$owner#page="
     var current = 1
@@ -75,14 +71,12 @@ private fun normalize(value: String) = Normalizer.normalize(value.lowercase(Loca
 class BinOthaimeenKioskExtractor(private val provider: BinOthaimeenService, handler: ListLinkHandler, name: String, private val section: String) : KioskExtractor<StreamInfoItem>(provider, handler, name) {
     private var initial: InfoItemsPage<StreamInfoItem> = InfoItemsPage.emptyPage()
     private fun load(page: Page?, d: Downloader): InfoItemsPage<StreamInfoItem> {
-        if (section == "featured") {
-            if (page != null) invalid("المختارات بلا صفحة تالية")
-            return InfoItemsPage(provider.featured(d), null, emptyList())
-        }
+        if (section == "featured") return provider.libraryPage(url, page, d)
+        if (section in FOLDERS.values) return provider.libraryPage(url, page, d, section)
         return paged(url, page, { provider.api.lessons(section, it, d) }) { row -> if (BinOthaimeenUrls.media(row["certificate_url"]) == null) null else provider.audioItem(row) }
     }
     override fun onFetchPage(downloader: Downloader) { initial = load(null, downloader) }
-    override fun getName() = id
+    override fun getName() = FEED_LABELS[id] ?: id
     override fun getInitialPage(): InfoItemsPage<StreamInfoItem> { assertPageFetched(); return initial }
     override fun getPage(page: Page): InfoItemsPage<StreamInfoItem> = load(page, downloader)
 }
@@ -92,8 +86,8 @@ class BinOthaimeenSearchExtractor(private val provider: BinOthaimeenService, han
         val mode = linkHandler.contentFilters.firstOrNull()?.identifier ?: 0
         if (mode == 0) {
             if (searchString.isBlank()) {
-                if (page != null) invalid("بحث فارغ بلا صفحة تالية")
-                return InfoItemsPage(provider.featured(d).toList<InfoItem>(), null, emptyList())
+                val roots = paged<InfoItem>(url, page, { provider.api.roots(it, d) }) { provider.sectionItem(it) }
+                return if (page == null) InfoItemsPage(listOf(provider.directory()) + roots.items, roots.nextPage, roots.errors) else roots
             }
             return paged(url, page, { provider.api.search(searchString, it, d) }) { provider.audioItem(it) as InfoItem }
         }
@@ -124,8 +118,8 @@ class BinOthaimeenTabExtractor(private val provider: BinOthaimeenService, handle
         val row = if (id == "root") null else provider.api.section(id.substringAfter('/'), d)
         if (tab !in tabs(row)) invalid("لا يحتوي هذا القسم على التبويب المطلوب")
         if (tab == ChannelTabs.TRACKS && row == null) {
-            if (page != null) invalid("المختارات بلا صفحة تالية")
-            return InfoItemsPage(provider.featured(d).toList<InfoItem>(), null, emptyList())
+            val p = provider.libraryPage(url, page, d)
+            return InfoItemsPage(p.items.toList<InfoItem>(), p.nextPage, p.errors)
         }
         if (tab == ChannelTabs.PLAYLISTS && row != null && row.count("children_count") == 0) {
             if (page != null) invalid("قائمة واحدة بلا صفحة تالية")

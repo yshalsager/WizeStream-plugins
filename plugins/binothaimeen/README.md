@@ -1,17 +1,22 @@
 # Ibn Uthaymeen — native audio provider
 
-Independent `binothaimeen` plugin, version **1 / 0.1.0**, using the public official
+Independent `binothaimeen` plugin, version **2 / 0.1.1**, using the public official
 website APIs. WizeStream **1.56.0+**, native API 2.0, Android **7/API 24+**. No host
 changes, browser/JavaScript bridge or new runtime dependency.
 
 ## Included
 
-- Four Arabic recording feeds: **مختارات**, **المرأة**, **المحاضرات**, **الخطب**.
-  المختارات samples the first supported recording in each of the latter three
-  collections; it does not claim to be an upstream editorial/recent feed.
+- Seven Arabic entries: **المكتبة الصوتية** plus all six main sections:
+  **الشروحات العلمية، اللقاءات والفتاوى، دروس الحرمين، المرأة، المحاضرات، الخطب**.
+  The default is now a paginated recording library, not three sample recordings.
+  Folder-section feeds lazily visit their actual descendants; the host's recording
+  feed never receives fake playable folder cards. The separate folder browser
+  retains its genuine hierarchy.
 - Arabic audio title search via the site's JSON POST endpoint. Separate explicitly
   named **الأقسام الرئيسية** / **قوائم الأقسام الرئيسية** searches filter the root
-  directory, not every descendant. **تصفح الأقسام** shortcuts open the full hierarchy.
+  directory, not every descendant. Empty audio search now lists all six root
+  folders directly. **تصفح الأقسام** shortcuts and the recording's author link open
+  the full hierarchy.
 - Six current root folders, their paginated subfolders, and cold nested-section
   detail lookups. Follow a folder/directory and pin it through the host's Channel
   home-tab picker. Keep its native Channels/Tracks/Playlists tabs enabled.
@@ -49,8 +54,20 @@ Up to five duplicate-only/unsupported-only pages are scanned per call, then an
 explicit error prevents the SDK from silently truncating the list. At most 20,000
 UUIDs are retained per continuation; larger lists require narrowing the query.
 This removes observed duplicates, but cannot repair records skipped by upstream
-pagination if the catalog changes mid-browse. Picker leaf UUIDs are a documented
-offline snapshot; new or moved sections remain available through the live directory.
+pagination if the catalog changes mid-browse. The library/folder feeds allow up to
+twelve metadata requests per page and use the site's five-row lesson pages to
+keep verbose lesson text within the four-MiB download cap. They fill from adjacent
+real collections when a leaf is short, without discarding overflow rows. A serializable, owner-bound task
+queue preserves traversal across reloads; visited sections prevent cycles. Queue,
+visited-section and cursor-body limits are 1,024 tasks, 4,096 sections and 128 KiB,
+with the same 20,000 recording-ID bound. Exceeding bounds reports an explicit error
+rather than silently truncating. Picker root UUIDs are an offline snapshot; the
+full library and directory discover current roots dynamically.
+
+The old **مختارات** picker ID and `binothaimeen://feed/featured` URL remain accepted;
+its visible label is now **المكتبة الصوتية**. Existing leaf feed URLs and cursors,
+recording IDs, folders and playlists are unchanged. Version2 updates the same
+publisher's v1 in place; no uninstall or host change is needed.
 
 ## Validation and release limits
 
@@ -66,15 +83,15 @@ visibility, cache TTL/LRU/concurrency, stream closure and body limits. The opt-i
 check requests a bounded sample of official sections, search, collection pages,
 lesson details and 128 MP3 bytes. It is not Android playback acceptance.
 
-Current validation: **16 offline provider/shared tests**, one official live check,
-root check (**210 provider tests** across eight modules), nine build-logic unit
-tests, and disposable all-provider DEX/signing/catalog integration passed. A final
-read-only review was clean after the category-tree and search-envelope fixes.
-The signed local candidate is `build/testing/binothaimeen-v1/index.json`, with
-`binothaimeen-1.ppp` alongside it; signed catalog verification passed against the
-existing pinned publisher. SHA-256 checks confirmed all 49 pre-existing packages
-in the checked test/provider output locations were unchanged. Earlier signed
-catalogs and published packages were not replaced.
+Version2 validation: **23 offline provider/shared tests**, the expanded official
+live check (including default continuation and all three formerly missing section
+feeds), root check (**257 provider tests**), native DEX/signing/catalog integration,
+and final signed-catalog verification passed. Read-only review is clean.
+
+Signed update: `build/testing/binothaimeen-v2/index.json`, with `binothaimeen-2.ppp`
+alongside it. The original publisher is retained; all 55 pre-existing package hashes
+were unchanged, including supplied v1. The earlier v1 catalog remains preserved.
+Refresh/restart the app after updating to replace its cached three-item feed.
 
 Official book-mark artwork, unchanged source and reproducible monochrome conversion
 are under `artwork/`. Recordings, text, integration and artwork permissions remain

@@ -35,7 +35,10 @@ internal class BinOthaimeenApi(private val now: () -> Long = System::currentTime
     private val retryUntil = ConcurrentHashMap<String, Long>()
     fun roots(page: Int, d: Downloader) = paged("${BinOthaimeenUrls.API}/course/sections/audio_library/10?page=${page(page)}", page, d)
     fun children(id: String, page: Int, d: Downloader) = paged("${BinOthaimeenUrls.API}/course/sections/audio_library/children/${BinOthaimeenUrls.id(id)}?pageSize=20&page=${page(page)}", page, d)
-    fun lessons(id: String, page: Int, d: Downloader) = paged("${BinOthaimeenUrls.API}/course/sections/audio_library/many_lessons/${BinOthaimeenUrls.id(id)}/20?page=${page(page)}", page, d)
+    fun lessons(id: String, page: Int, d: Downloader, size: Int = 20): ApiPage {
+        if (size !in listOf(5, 20)) invalid("حجم صفحة غير صالح")
+        return paged("${BinOthaimeenUrls.API}/course/sections/audio_library/many_lessons/${BinOthaimeenUrls.id(id)}/$size?page=${page(page)}", page, d)
+    }
     fun section(id: String, d: Downloader): JsonObject = detail("${BinOthaimeenUrls.API}/course/sections/audio_library/show/${BinOthaimeenUrls.id(id)}/1?getSectionsOneLevel=1&getManySectionsWithAllParent=audio_library", id, "audio_library", d, false)
     fun lesson(id: String, d: Downloader): JsonObject = detail("${BinOthaimeenUrls.API}/lessons/audios/show/${BinOthaimeenUrls.id(id)}/0/1?getManySectionsWithAllParent=audio_library&getAllPaths=1", id, "audios", d, true)
     fun search(query: String, page: Int, d: Downloader): ApiPage {

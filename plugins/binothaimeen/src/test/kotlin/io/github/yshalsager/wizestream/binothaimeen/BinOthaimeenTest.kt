@@ -46,7 +46,7 @@ class BinOthaimeenTest {
         for (key in listOf("root", "section/$LEAF", canonical, "playlist/section/$LEAF")) assertEquals(key, BinOthaimeenUrls.key(BinOthaimeenUrls.url(key)))
         assertEquals(LinkType.CHANNEL, s.getLinkTypeByUrl(BinOthaimeenUrls.BASE))
         assertEquals(LinkType.STREAM, s.getLinkTypeByUrl("${BinOthaimeenUrls.SOUND}/storage/test/1.mp3"))
-        assertEquals(FEEDS.keys, s.kioskList.availableKiosks)
+        assertEquals(FEED_LABELS.values.toSet(), s.kioskList.availableKiosks)
         assertEquals(0, d.requests.size)
     }
     @Test fun `URL handling rejects foreign origins credentials traversal and malformed identifiers`() {

@@ -50,7 +50,10 @@ internal class FixtureDownloader : Downloader() {
         val data = override?.invoke(url, page) ?: when {
             url == BinOthaimeenUrls.SEARCH -> JsonWriter.string(JsonParser.`object`().from(envelope(((page - 1) * 20 + 1..minOf(page * 20, 42)).map { audio(it).apply { remove("certificate_url") } }, page, 3)).apply { remove("success") })
             url.contains("/lessons/audios/show/") -> detail(audio(URI(url).path.split('/')[4].takeLast(12).toInt()))
-            url.contains("/audio_library/show/") -> detail(if (url.contains(ROOT)) section(ROOT, 1, 0) else section())
+            url.contains("/audio_library/show/") -> {
+                val id = URI(url).path.split('/')[5]
+                detail(if (id == ROOT || id in FOLDERS.values) section(id, 1, 0) else section())
+            }
             url.contains("/many_lessons/") -> envelope((when (page) { 1 -> 1..20; 2 -> 20..39; else -> 40..42 }).map(::audio), page, 3)
             url.contains("/children/") -> envelope(listOf(section()))
             else -> envelope(listOf(section(ROOT, 1, 0), section()))

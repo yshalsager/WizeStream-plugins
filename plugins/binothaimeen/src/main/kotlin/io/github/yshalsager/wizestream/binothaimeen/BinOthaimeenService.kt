@@ -4,7 +4,7 @@ package io.github.yshalsager.wizestream.binothaimeen
 import org.schabi.newpipe.extractor.StreamingService
 import org.schabi.newpipe.extractor.comments.CommentsExtractor
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
-import org.schabi.newpipe.extractor.kiosk.KioskList
+import io.github.yshalsager.wizestream.shared.ArabicKioskList
 import org.schabi.newpipe.extractor.linkhandler.ChannelTabs
 import org.schabi.newpipe.extractor.linkhandler.LinkHandler
 import org.schabi.newpipe.extractor.linkhandler.LinkHandlerFactory
@@ -20,9 +20,11 @@ import org.schabi.newpipe.extractor.search.filter.FilterItem
 import org.schabi.newpipe.extractor.suggestion.SuggestionExtractor
 
 internal const val AUTHOR = "الشيخ محمد بن صالح العثيمين"
-// shortcut: offline picker snapshot of the three verified direct-recording roots; refresh if the taxonomy changes.
+// shortcut: offline picker snapshot; the full library and directory still discover current roots dynamically.
+internal val FOLDERS = linkedMapOf("الشروحات العلمية" to "df9776db-d45c-4318-a839-1910140b2cd2", "اللقاءات والفتاوى" to "59d21fb4-6758-4c4a-9240-440aca48eb59", "دروس الحرمين" to "e9f04658-0fd5-4bc3-b340-16d2a1cdabf2")
 internal val LEAVES = linkedMapOf("المرأة" to "09168125-b1e7-4d18-b92c-fc1f21e0be02", "المحاضرات" to "2aa2d267-14d8-4504-8862-609c044fc16f", "الخطب" to "7effa690-52bb-4463-b91e-75d4508579a8")
-internal val FEEDS = linkedMapOf("مختارات" to "featured") + LEAVES
+internal val FEEDS = linkedMapOf("مختارات" to "featured") + FOLDERS + LEAVES
+internal val FEED_LABELS = FEEDS.mapValues { (name, _) -> if (name == "مختارات") "المكتبة الصوتية" else name }
 class BinOthaimeenPlugin : WizeStreamPlugin {
     override fun createService(serviceId: Int, context: WizeStreamPluginContext): StreamingService = BinOthaimeenService(serviceId)
 }
@@ -59,7 +61,7 @@ class BinOthaimeenService(id: Int) : StreamingService(id, "BinOthaimeen", listOf
     override fun getSuggestionExtractor() = object : SuggestionExtractor(this) {
         override fun suggestionList(query: String) = listOf("الفتاوى", "الصلاة", "المرأة", "العقيدة", "التفسير", "الحج", "الصيام").filter { it.contains(query) }
     }
-    override fun getKioskList() = KioskList(this).apply {
+    override fun getKioskList() = ArabicKioskList(this, FEED_LABELS).apply {
         FEEDS.forEach { (name, key) ->
             val address = "binothaimeen://feed/$key"
             val factory = object : ListLinkHandlerFactory() {
