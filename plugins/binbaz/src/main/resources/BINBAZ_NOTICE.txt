@@ -1,0 +1,9 @@
+Bin Baz native provider Kotlin source: AGPL-3.0-only.
+Behavioral reference: yshalsager/grayjay-plugins, revision
+ffd532d0764c278ee9180b3a42db4e9db6124971, binbaz provider.
+Official website and content: https://binbaz.org.sa
+Recordings, official text and website branding belong to their respective rights
+holders and are not relicensed under AGPL. Official website calligraphy adapted
+for transparent monochrome host tinting; unchanged artwork and provenance are in
+plugins/binbaz/artwork/. Integration, recording, text and artwork terms require
+review before public redistribution. No affiliation or endorsement is claimed.

@@ -1,0 +1,15 @@
+{
+  "pluginId": "io.github.yshalsager.wizestream.binbaz",
+  "name": "BinBaz",
+  "versionCode": 1,
+  "versionName": "0.1.0",
+  "host": "wizestream",
+  "apiVersion": "2.0",
+  "author": "yshalsager",
+  "description": "صوتيات الشيخ ابن باز: الفتاوى وشروح الكتب والدروس والمحاضرات والبحث والسلاسل ونصوص الأسئلة والأجوبة الرسمية.",
+  "entryClass": "io.github.yshalsager.wizestream.binbaz.BinBazPlugin",
+  "minHostVersionCode": 1056000,
+  "minAndroidSdk": 24,
+  "requiredCapabilities": [],
+  "icon": "icon.png"
+}
