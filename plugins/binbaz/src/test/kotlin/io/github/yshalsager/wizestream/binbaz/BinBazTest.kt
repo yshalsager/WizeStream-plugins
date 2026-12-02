@@ -39,7 +39,7 @@ class BinBazTest {
         assertEquals(LinkType.NONE, s.getLinkTypeByUrl("${BinBazUrls.BASE}/fatwas/4177"))
         assertEquals(LinkType.PLAYLIST, s.getLinkTypeByUrl("${BinBazUrls.BASE}/audios/series/87/title"))
         assertEquals(LinkType.CHANNEL, s.getLinkTypeByUrl(BinBazUrls.BASE))
-        assertEquals(FEEDS.keys, s.kioskList.availableKiosks); assertEquals(0, d.requests.size)
+        assertEquals(FEED_LABELS.values.toSet(), s.kioskList.availableKiosks); assertEquals(0, d.requests.size)
     }
     @Test fun `URL handling rejects foreign origins credentials unsafe media and malformed references`() {
         for (url in listOf("http://binbaz.org.sa/byreference/fatwas/1", "https://binbaz.org.sa.evil/byreference/fatwas/1", "https://binbaz.org.sa@evil/byreference/fatwas/1", "${BinBazUrls.BASE}:443/byreference/fatwas/1", "${BinBazUrls.BASE}/byreference/fatwas/0", "${BinBazUrls.BASE}/byreference/audios/01", "${BinBazUrls.BASE}/byreference/fatwas/1?fake=1", "https://files.zadapps.info/other/a.mp3", "https://files.zadapps.info/binbaz.org.sa/../a.mp3", "https://files.zadapps.info/binbaz.org.sa/%252e/a.mp3", "https://files.zadapps.info/binbaz.org.sa/a.mp3?q=1", "file:///a.mp3")) assertEquals(url, LinkType.NONE, s.getLinkTypeByUrl(url))
@@ -99,9 +99,10 @@ class BinBazTest {
         assertEquals(15, series.items.size); assertTrue(series.items.all { it is PlaylistInfoItem }); assertTrue(series.hasNextPage())
         assertEquals(3, search("", 2).initialPage.items.size)
     }
-    @Test fun `audio section feeds sample at most three actual series and do not masquerade as full feeds`() {
+    @Test fun `audio section feeds paginate real series instead of stopping at three samples`() {
         val k = s.kioskList.getExtractorById("شروح الكتب — مختارات", null).apply { fetchPage() }
-        assertEquals(3, k.initialPage.items.size); assertFalse(k.initialPage.hasNextPage()); assertEquals(4, d.requests.size)
+        assertEquals("شروح الكتب", k.name)
+        assertEquals(30, k.initialPage.items.size); assertTrue(k.initialPage.hasNextPage()); assertEquals(3, d.requests.size)
         assertTrue(d.requests.none { it.contains("/byreference/audios/") && !it.contains("/series/") })
         assertEquals(15, s.kioskList.getExtractorById("نور على الدرب", null).apply { fetchPage() }.initialPage.items.size)
     }

@@ -4,7 +4,7 @@ package io.github.yshalsager.wizestream.binbaz
 import org.schabi.newpipe.extractor.StreamingService
 import org.schabi.newpipe.extractor.comments.CommentsExtractor
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
-import org.schabi.newpipe.extractor.kiosk.KioskList
+import io.github.yshalsager.wizestream.shared.ArabicKioskList
 import org.schabi.newpipe.extractor.linkhandler.*
 import org.schabi.newpipe.extractor.plugin.WizeStreamPlugin
 import org.schabi.newpipe.extractor.plugin.WizeStreamPluginContext
@@ -17,6 +17,7 @@ internal const val AUTHOR = "الشيخ عبد العزيز بن باز"
 // shortcut: offline picker snapshot of verified audio-bearing sections; browse if the taxonomy changes.
 internal val SECTIONS = linkedMapOf("fatwas/2" to "نور على الدرب", "fatwas/3" to "فتاوى الدروس", "fatwas/4" to "فتاوى الجامع الكبير", "audios/1" to "شروح الكتب", "audios/2" to "دروس ومحاضرات")
 internal val FEEDS = SECTIONS.entries.associate { (key, title) -> (if (key.startsWith("audios/")) "$title — مختارات" else title) to key }
+internal val FEED_LABELS = FEEDS.mapValues { (_, section) -> SECTIONS.getValue(section) }
 internal fun tabs(id: String) = when { id == "root" -> listOf(ChannelTabs.CHANNELS); id.startsWith("section/audios/") -> listOf(ChannelTabs.PLAYLISTS); else -> listOf(ChannelTabs.TRACKS) }
 class BinBazPlugin : WizeStreamPlugin {
     override fun createService(serviceId: Int, context: WizeStreamPluginContext): StreamingService = BinBazService(serviceId)
@@ -54,7 +55,7 @@ class BinBazService(id: Int) : StreamingService(id, "BinBaz", listOf(ServiceInfo
     override fun getSuggestionExtractor() = object : SuggestionExtractor(this) {
         override fun suggestionList(query: String) = (SECTIONS.values + listOf("الصلاة", "الزكاة", "الصيام", "الحج", "التوحيد")).filter { it.contains(query) }
     }
-    override fun getKioskList() = KioskList(this).apply {
+    override fun getKioskList() = ArabicKioskList(this, FEED_LABELS).apply {
         FEEDS.forEach { (name, section) ->
             val address = "binbaz://feed/$section"
             val factory = object : ListLinkHandlerFactory() {

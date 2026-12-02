@@ -2,6 +2,8 @@
 package io.github.yshalsager.wizestream.albadr
 
 import org.schabi.newpipe.extractor.StreamingService
+import org.schabi.newpipe.extractor.Page
+import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.comments.CommentsExtractor
 import org.schabi.newpipe.extractor.exceptions.ExtractionException
 import org.schabi.newpipe.extractor.exceptions.ParsingException
@@ -25,7 +27,7 @@ internal val CATEGORIES = linkedMapOf("9" to "العقيدة", "11" to "الحد
     "118" to "فقه وأصول الفقه", "238" to "الأذكار والأدعية", "240" to "السيرة", "274" to "دروس باللغة الإندونيسية")
 internal val SPECIAL = linkedMapOf("220" to "المحاضرات", "221" to "الكلمات", "20" to "خطب العقيدة", "21" to "خطب العبادة", "22" to "خطب مواعظ",
     "23" to "خطب متنوعة", "229" to "خطب الأذكار والأدعية", "230" to "خطب الأعياد", "231" to "خطب الاستسقاء", "356" to "خطب اليوم الآخر", "372" to "خطب المناهي")
-internal val FEEDS = linkedMapOf("Recent" to "جديد الدروس", "Selected" to "محاضرات وخطب مختارة", "Lectures" to "المحاضرات والكلمات", "Sermons" to "الخطب", "البث المباشر" to "البث المباشر")
+internal val FEEDS = linkedMapOf("Recent" to "المكتبة الصوتية", "Latest" to "جديد الدروس — مختارات الموقع", "Selected" to "محاضرات وخطب مختارة", "Lectures" to "المحاضرات والكلمات", "Sermons" to "الخطب", "البث المباشر" to "البث المباشر")
 internal fun tabs(key: String) = when (key) {
     "root" -> listOf(ChannelTabs.TRACKS, ChannelTabs.CHANNELS, ChannelTabs.PLAYLISTS)
     "categories" -> listOf(ChannelTabs.CHANNELS)
@@ -58,13 +60,19 @@ class AlBadrService(id: Int) : StreamingService(id, "AlBadr", listOf(ServiceInfo
     override fun getSuggestionExtractor() = object : SuggestionExtractor(this) {
         override fun suggestionList(query: String) = (CATEGORIES.values + SPECIAL.values + listOf("التوحيد", "الأدب المفرد", "شرح السنة")).distinct().filter { it.contains(query) }
     }
-    override fun getKioskList() = ArabicKioskList(this, FEEDS).apply {
+    override fun getKioskList() = object : ArabicKioskList(this, FEEDS) {
+        // Both the old English and Arabic saved default IDs must open the upgraded library.
+        override fun getExtractorById(id: String, page: Page?, localization: Localization?) =
+            super.getExtractorById(if (id == "جديد الدروس") "Recent" else id, page, localization)
+        override fun getListLinkHandlerFactoryByType(type: String) =
+            super.getListLinkHandlerFactoryByType(if (type == "جديد الدروس") "Recent" else type)
+    }.apply {
         FEEDS.keys.forEach { name ->
             val address = "albadr://feed/${AlBadrUrls.encode(name)}"
             val factory = object : ListLinkHandlerFactory() {
                 override fun onAcceptUrl(url: String) = url == address
                 override fun getId(url: String) = if (onAcceptUrl(url)) name else invalid("unsupported feed")
-                override fun getUrl(id: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?) = if (id == name) address else invalid("unsupported feed")
+                override fun getUrl(id: String, contentFilter: List<FilterItem>?, sortFilter: List<FilterItem>?) = if (id == name || name == "Recent" && id == "جديد الدروس") address else invalid("unsupported feed")
             }
             addKioskEntry({ _, _, _ -> AlBadrKioskExtractor(this@AlBadrService, factory.fromId(name), name) }, factory, name)
         }

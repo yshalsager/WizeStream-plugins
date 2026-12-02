@@ -1,6 +1,6 @@
 # Bin Baz — native audio provider
 
-Independent `binbaz` plugin **1 / 0.1.0**, using the official public website and
+Independent `binbaz` plugin **2 / 0.1.1**, using the official public website and
 search API. WizeStream **1.56.0+**, native API 2.0, Android **7/API 24+**. No host
 changes, browser/JavaScript runtime or added runtime dependencies; HTML is parsed
 with the host's Jsoup and JSON with its nanojson.
@@ -8,10 +8,10 @@ with the host's Jsoup and JSON with its nanojson.
 ## Included
 
 - Five Arabic main feeds: **نور على الدرب، فتاوى الدروس، فتاوى الجامع الكبير،
-  شروح الكتب — مختارات، دروس ومحاضرات — مختارات**. The first three follow the
-  site's paginated listings. The latter two explicitly sample the first recording
-  in up to three series on the directory's first page; they are finite samples,
-  not flattened collections or a claimed upstream recent feed.
+  شروح الكتب، دروس ومحاضرات**. All five paginate. The latter two lazily traverse
+  the actual series directory and its recording pages instead of stopping at three
+  samples. Directory/playlist types remain genuine; these recording feeds do not
+  claim upstream recency. Old **— مختارات** IDs and feed URLs remain accepted.
 - Five pinnable section channels through **تصفح أقسام الموقع**, available in
   section search and recording Related items. Follow and pin as a Channel home tab.
   Fatwa sections expose Tracks; book/lecture directories expose Playlists.
@@ -21,7 +21,8 @@ with the host's Jsoup and JSON with its nanojson.
 - Working keyword searches for **الفتاوى، الصوتيات، السلاسل**, using the public
   `/api/search` endpoint and its configured page size. **الأقسام** is explicitly a
   local section-title search. Queries shorter than two characters do not contact
-  the search API. Empty searches provide browsing/sampling instead of fabricated hits.
+  the search API. Empty searches provide browsing instead of fabricated hits; empty audio search
+  now paginates both audio sections rather than returning three book samples.
 - Official MP3 playback and readable official Arabic question/answer or lesson
   text where present. File ingestion dates are not recording dates; plain text is
   not a timed transcript. Direct official media can reopen without metadata I/O.
@@ -44,6 +45,14 @@ keys are retained through serialization to suppress repeated page boundaries.
 Up to five empty/unsupported-only pages are scanned before an explicit error,
 avoiding silent SDK truncation; history is capped at 20,000 keys. Catalog changes
 mid-browse can still cause omissions upstream; the plugin cannot repair those.
+
+The two series-based feeds use an owner-bound serializable task queue, with visited
+series and recording IDs retained across cold reloads. Full canonical continuation
+URLs are preserved for both directory and recording pages. They fill across short
+collections without slicing off fetched overflow rows. Each call permits twelve
+metadata requests, at most 1,024 pending tasks, 4,096 visited collections and 20,000
+recording keys; cursor JSON is capped at 128 KiB and estimated combined cursor payload at
+768 KiB. Exhausted bounds raise an explicit error and suggest a smaller series.
 
 Site metadata uses closed streaming reads capped at four MiB and a requested
 30-second timeout, sixteen cached responses for five minutes per service, no
@@ -75,14 +84,19 @@ closure, cache TTL/LRU/cooldown and concurrent cached access. The opt-in officia
 live check samples all five feeds, series pages, three search types, descriptions,
 and 128 bytes from two MP3s. It is not Android decode/seek/pinning acceptance.
 
-Current validation: **18 offline provider/shared tests**, one official live check,
-root check (**228 provider tests** across nine modules), nine build-logic unit
-tests, and disposable all-provider DEX/signing/catalog integration passed after
-the final lesson-text fix. Read-only review is clean. Signed local test catalog:
-`build/testing/binbaz-v1/index.json`, with `binbaz-1.ppp` alongside it; final signed
-verification passed against the existing pinned publisher. SHA-256 checks confirmed
-all 51 earlier packages in the checked test/provider output locations were unchanged.
-Earlier catalogs, published bytes and publisher keys were not replaced.
+Version2 adds five feed regression tests covering full cold traversal, directory
+and series boundaries, overflow, cross-series duplicates, old/new picker IDs,
+malformed/foreign cursors and finite sparse-page limits. The expanded official
+live check also follows both upgraded feeds through a cold continuation.
+
+Validation passed: **23 offline provider/shared tests**, the expanded official
+live check, root check (**268 tests across ten providers**), native DEX/signing/catalog integration
+and signed-catalog verification. Read-only review is clean. SHA-256 checks confirmed
+all 57 earlier package files remain unchanged across both provider updates.
+
+Signed update: `build/testing/binbaz-v2/index.json`, with `binbaz-2.ppp` alongside
+it. Supplied v1 and earlier catalogs/packages remain preserved, with the original
+publisher. Refresh/restart after updating to clear cached sample feeds.
 
 The official calligraphy icon, unchanged source and reproducible monochrome
 conversion are under `artwork/`. Artwork, recordings, text and integration rights

@@ -27,9 +27,6 @@ internal fun BinBazService.seriesItem(e: Entry) = PlaylistInfoItem(serviceId, Bi
 internal fun BinBazService.directory(id: String = "root") = ChannelInfoItem(serviceId, BinBazUrls.url(id), if (id == "root") "تصفح أقسام الموقع" else SECTIONS[id.removePrefix("section/")] ?: invalid("قسم غير صالح")).apply {
     subscriberCount = -1; streamCount = -1; description = "تابع الدليل لإضافته إلى تبويبات الصفحة الرئيسية."
 }
-internal fun BinBazService.sample(section: String, d: Downloader): List<Entry> = site.list("section/$section", BinBazUrls.url("section/$section"), d).items.filter { it.key.startsWith("series/") }.take(3).mapNotNull {
-    site.list(it.key, BinBazUrls.url(it.key), d).items.firstOrNull { e -> e.key.startsWith("audios/") }
-}.distinctBy { it.key }
 internal fun <T : InfoItem> paged(owner: String, cursor: Page?, load: (String?) -> Entries, convert: (Entry) -> T?): InfoItemsPage<T> {
     val seen = linkedSetOf<String>()
     if (cursor != null) {
@@ -55,15 +52,12 @@ internal fun BinBazService.list(owner: String, cursor: Page?, d: Downloader): In
 class BinBazKioskExtractor(private val provider: BinBazService, handler: ListLinkHandler, name: String, private val section: String) : KioskExtractor<StreamInfoItem>(provider, handler, name) {
     private var initial: InfoItemsPage<StreamInfoItem> = InfoItemsPage.emptyPage()
     private fun load(page: Page?, d: Downloader): InfoItemsPage<StreamInfoItem> {
-        if (section.startsWith("audios/")) {
-            if (page != null) invalid("المختارات بلا صفحة تالية")
-            return InfoItemsPage(provider.sample(section, d).map(provider::audioItem), null, emptyList())
-        }
+        if (section.startsWith("audios/")) return provider.seriesFeed(url, listOf("section/$section"), page, d)
         val owner = "section/$section"
         return paged(owner, page, { provider.site.list(owner, it ?: BinBazUrls.url(owner), d) }) { if (it.key.startsWith("fatwas/")) provider.audioItem(it) else null }
     }
     override fun onFetchPage(downloader: Downloader) { initial = load(null, downloader) }
-    override fun getName() = id
+    override fun getName() = FEED_LABELS[id] ?: id
     override fun getInitialPage(): InfoItemsPage<StreamInfoItem> { assertPageFetched(); return initial }
     override fun getPage(page: Page): InfoItemsPage<StreamInfoItem> = load(page, downloader)
 }
@@ -78,8 +72,8 @@ class BinBazSearchExtractor(private val provider: BinBazService, handler: Search
             return InfoItemsPage(listOf(provider.directory()) + sections.keys.map { provider.directory("section/$it") }, null, emptyList())
         }
         if (searchString.isBlank() && mode == 1) {
-            if (page != null) invalid("المختارات بلا صفحة تالية")
-            return InfoItemsPage(provider.sample("audios/1", d).map(provider::audioItem).toList<InfoItem>(), null, emptyList())
+            val p = provider.seriesFeed(url, SECTIONS.keys.filter { it.startsWith("audios/") }.map { "section/$it" }, page, d)
+            return InfoItemsPage(p.items.toList<InfoItem>(), p.nextPage, p.errors)
         }
         if (searchString.isBlank()) return provider.list("section/fatwas/2", page, d)
         if (searchString.length < 2) return InfoItemsPage.emptyPage()

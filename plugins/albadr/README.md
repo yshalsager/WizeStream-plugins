@@ -1,27 +1,28 @@
 # AlBadr — البدر
 
-Native provider **3 / 0.1.2**, WizeStream **1.56.0+**, Android **API 24+**. **Unpublished and not device-tested.** No host changes, additional runtime dependency, embedded browser or separately installed Mixlr plugin.
+Native provider **4 / 0.1.3**, WizeStream **1.56.0+**, Android **API 24+**. **Unpublished and not device-tested.** No host changes, additional runtime dependency, embedded browser or separately installed Mixlr plugin.
 
 ## Main entries and archive
 
-The host home-feed picker offers five independent entries:
+The host home-feed picker offers six independent entries:
 
 | Entry | Contents |
 | --- | --- |
-| Recent | First-party **جديد الدروس** samples: last available lesson on each home-advertised series page. Nonzero advertised offsets are preserved. |
+| المكتبة الصوتية (legacy Recent) | Paginated recordings across actual category collections and the bundled lecture/sermon collections, loaded lazily. Not a purported chronological latest feed. |
+| جديد الدروس — مختارات الموقع | Genuine homepage previews: last available lesson on each home-advertised series page, retaining nonzero advertised offsets. |
 | Selected | Home-page **محاضرات مختارة / خطب مختارة** recording links. |
-| Lectures | One recording sample from each official المحاضرات / الكلمات collection. |
-| Sermons | One recording sample from each of the nine bundled sermon collections. |
+| المحاضرات والكلمات | Paginated recordings across both official lecture/short-talk collections. |
+| الخطب | Paginated recordings across all nine bundled sermon collections. |
 | **البث المباشر** | Dedicated main entry for the current **public AlBadr Mixlr broadcast**, when on air. |
 
-Add the desired entries through **home-tab settings → AlBadr**. Installing a plugin does not automatically alter the host's tabs. Recent is the default. Archive/sample feeds do not inject an always-live Mixlr placeholder.
+Add the desired entries through **home-tab settings → AlBadr**. Installing a plugin does not automatically alter the host's tabs. المكتبة الصوتية is the default. Both saved **Recent** and **جديد الدروس** IDs and the old `albadr://feed/Recent` URL open this upgraded library. Genuine homepage previews now have their own Latest entry. Archive/selection feeds do not inject an always-live Mixlr placeholder.
 
 - Official archived MP3 playback, current lesson details and readable plain-text descriptions.
 - Root channel **Tracks / Channels / Playlists**; categories have **Playlists**. Categories are collection directories, not flattened recording feeds requiring a full-library crawl.
 - **تصفح التصنيفات / تصفح السلاسل** shortcuts in Related items and category/series search. Follow and pin as **Channel** home tabs; keep those tab types enabled.
 - Native ordered series playlists follow the site's actual row order and `page` **item offsets**, not page-number guesses. All 20 returned search rows are retained (the older JS port truncated them to 12).
 - **Audio** uses the site's GET search; **Series** searches the names of official category collections and special collections; **Categories** searches the bundled taxonomy. Series/category searches include an explicit browse shortcut. Audio search does not fetch every detail just to draw its result cards; opening a result resolves its MP3 and explicitly reports a missing/unsupported source.
-- Sample feeds are finite, not an exhaustive chronological recording timeline. Open a sample's Related series playlist to browse the full collection. Direct-opened lessons may not have a known parent series, so no complete-library lookup is attempted.
+- Homepage previews and selected links remain finite, as on the website. The default library, lecture and sermon feeds now paginate across real collections; they do not present parent folders as fabricated playlists. Open a recording's Related series playlist to browse its actual collection. Direct-opened lessons may not have a known parent series, so no complete-library lookup is attempted.
 - No fabricated durations/dates/views or synchronized transcripts. Language is left unknown rather than incorrectly labelling the site's Indonesian content Arabic. Playlist counts stay unknown while another page exists; a one-page collection has its observed playable count.
 
 ## Native Mixlr live audio
@@ -38,7 +39,7 @@ During implementation, **AlBadr was offline**, so its active broadcast was not p
 
 The template and repository convention already declare **Jsoup 1.22.2 `compileOnly`**. The plugin uses the host streaming downloader, then parses HTML with Jsoup. It does not use Jsoup's separate HTTP client or bundle replacement host libraries. A leading UTF-8 BOM is removed before string parsing: otherwise Jsoup can move the real head into the body and lose the title. Main-content selectors exclude repeated navigation/sidebar links; pager links must match the requested route/query and advance monotonically. Requests are reconstructed on the fixed origin, never fetched from an arbitrary continuation URL.
 
-Responses are closed and bounded to **four MiB**, with 30-second per-request deadlines. Metadata HTML uses a **16-response / 10-minute service-local LRU**. Related/known-identity metadata is bounded to 128 lessons and 256 series names. No network is performed under a cache lock, no full-library recording crawl is done, and no catalog is persisted or shared across profile-created services. Mixlr live metadata is not cached; rate-limit cooldown is separated by site/Mixlr origin. Numeric Retry-After is respected; the hidden-header fallback is 60 seconds.
+Responses are closed and bounded to **four MiB**, with 30-second per-request deadlines. Metadata HTML uses a **16-response / 10-minute service-local LRU**. Related/known-identity metadata is bounded to 128 lessons and 256 series names. No network is performed under a cache lock, no eager full-library recording crawl is done, and no catalog is persisted or shared across profile-created services. Mixlr live metadata is not cached; rate-limit cooldown is separated by site/Mixlr origin. Numeric Retry-After is respected; the hidden-header fallback is 60 seconds.
 
 Archived sample MP3 requests with the exact pinned host browser-style User-Agent returned ranged **206 audio/mpeg** without cookies or Referer. Default Python User-Agent requests received 403. No authentication/challenge bypass or custom TLS handling is used; Android compatibility still needs acceptance testing.
 
@@ -47,6 +48,8 @@ Canonical lesson URLs are the real `/detail/{slug}` pages; series use `/sub/{id}
 Official `/download/esound/...mp3` URLs are accepted. If their **exact** association is already in this service's bounded lesson cache, resolution restores the lesson identity; otherwise a direct MP3 keeps its stable media identity and filename title. It does not guess the whole site's reverse mapping. Detail resolution refreshes the actual source URL; browser sharing uses real official pages/files rather than invented detail slugs.
 
 Directory pages use serializable 24-item anchor continuations; a removed anchor reports that the list changed. Server audio search/series pages use validated offsets and no within-page truncation. These are not snapshot-consistency promises during upstream reorderings. To avoid the SDK silently discarding sparse search continuations, the plugin fills up to five empty server pages, then explicitly asks for a narrower query.
+
+Recording-library continuations preserve the collection queue, visited collection IDs and seen lesson slugs across cold reloads. Duplicate collections and repeated recordings are suppressed; fetched overflow rows are returned, not discarded. Each call permits twelve metadata requests, 1,024 queued tasks, 4,096 visited collections and 20,000 lesson slugs. Cursor JSON is capped at 128 KiB and estimated combined cursor payload at 768 KiB. Bounds produce an explicit error instead of silently ending a sparse feed. Root Tracks uses the same full library; genuine category/series navigation and existing playlist offsets remain unchanged.
 
 ## Checks and local packaging
 
@@ -60,7 +63,11 @@ Synthetic tests cover URL/identity boundaries, actual row/media pairing, sidebar
 
 Live tests inspect official categories, home/archive feeds, search and next page, a real series next page, details and a 128-byte MP3 range; AlBadr's live state is reported explicitly. A separate bounded public Mixlr discovery check samples real live audio without treating it as AlBadr verification.
 
-Package from repository root: `plugins/albadr/build/plugin/albadr-3.ppp`. Version 3 adds Arabic archive feed/filter/browse labels, retaining the dedicated البث المباشر entry and old IDs/URLs. Current combined local test catalog: `build/testing/arabic-entries/index.json`. The earlier icon-only v2 catalog remains preserved at `build/testing/albadr-v2/index.json`. Version 2 corrects the placeholder icon and can update the earlier same-publisher v1; restart after updating to reload the service icon. The previously supplied v1 candidate is preserved. Install only with its matching signed catalog; local signing retains the existing publisher pair. No publication, installation, device operation or automatic host-tab modification is part of these tasks.
+Version4 adds six feed regression tests covering old English/Arabic IDs and factories, genuine homepage previews, complete cold library and section traversal, cross-series duplicates, overflow, root Tracks, hostile cursors and bounded empty pages. The official live check also follows the default, lecture and sermon feeds through cold continuations.
+
+Validation passed: **26 offline provider/shared tests**, the expanded official-site archive/search/MP3 check including new feed continuations, the root check (**268 tests across ten providers**), native DEX/signing/catalog integration and signed-catalog verification. Read-only review is clean; all 57 earlier package files remain byte-identical across both provider updates. The unrelated public Mixlr-discovery test was not rerun for this archive-feed change.
+
+Signed update: `build/testing/albadr-v4/index.json`, with `albadr-4.ppp` alongside it. Earlier v1/v2 catalogs and the combined Arabic catalog containing v3 remain preserved. The existing publisher is retained. Refresh/restart after updating to clear the old sample feed cache. No publication, installation, device operation or automatic host-tab modification is performed.
 
 ## Rights and remaining acceptance
 

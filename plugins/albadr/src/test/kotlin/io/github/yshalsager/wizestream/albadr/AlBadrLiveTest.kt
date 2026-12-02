@@ -55,6 +55,12 @@ class AlBadrLiveTest {
                 val k = s.kioskList.getExtractorById(name, null).apply { fetchPage() }
                 if (name == "البث المباشر") println("AlBadr public live items at check: ${k.initialPage.items.size}")
                 else assertTrue(name, k.initialPage.items.isNotEmpty())
+                if (name in listOf("Recent", "Lectures", "Sermons")) {
+                    assertTrue(name, k.initialPage.items.size > 3); assertTrue(k.initialPage.hasNextPage())
+                    val more = AlBadrService(56789).kioskList.getExtractorById(name, null).getPage(k.initialPage.nextPage)
+                    assertTrue(more.items.isNotEmpty())
+                    assertTrue(k.initialPage.items.map { it.url }.intersect(more.items.map { it.url }.toSet()).isEmpty())
+                }
             }
             assertTrue(s.site.category("9", NewPipe.getDownloader()).size > 100)
             val p = s.getPlaylistExtractor("${AlBadrUrls.BASE}/sub/33").apply { fetchPage() }

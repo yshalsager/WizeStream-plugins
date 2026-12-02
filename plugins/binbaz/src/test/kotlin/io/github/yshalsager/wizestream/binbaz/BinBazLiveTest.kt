@@ -31,6 +31,12 @@ class BinBazLiveTest {
             for (name in FEEDS.keys) {
                 val k = s.kioskList.getExtractorById(name, null).apply { fetchPage() }
                 assertTrue(name, k.initialPage.items.isNotEmpty())
+                if (FEEDS.getValue(name).startsWith("audios/")) {
+                    assertTrue(name, k.initialPage.items.size > 3); assertTrue(k.initialPage.hasNextPage())
+                    val more = BinBazService(56789).kioskList.getExtractorById(FEED_LABELS.getValue(name), null).getPage(k.initialPage.nextPage)
+                    assertTrue(more.items.isNotEmpty())
+                    assertTrue(k.initialPage.items.map { it.url }.intersect(more.items.map { it.url }.toSet()).isEmpty())
+                }
             }
             val p = s.getPlaylistExtractor(BinBazUrls.url("series/87")).apply { fetchPage() }
             val a = p.initialPage; val b = s.getPlaylistExtractor(p.url).getPage(a.nextPage)

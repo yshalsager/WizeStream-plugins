@@ -45,7 +45,7 @@ class AlBadrTest {
         return ObjectInputStream(ByteArrayInputStream(out.toByteArray())).use { it.readObject() as T }
     }
     private fun mixlr() = JsonParser.`object`().from(fixtureLive(true))
-    @Test fun `manifest keeps host identity audio capability and five local feeds including main live entry`() {
+    @Test fun `manifest keeps host identity audio capability and six local feeds including main live entry`() {
         val json = JsonParser.`object`().from(javaClass.getResource("/plugin.json")!!.readText())
         val entry = Class.forName(json.getString("entryClass")).getConstructor().newInstance() as WizeStreamPlugin
         val service = entry.createService(12345, object : WizeStreamPluginContext {
@@ -125,7 +125,7 @@ class AlBadrTest {
         assertThrows(ExtractionException::class.java) { search(q) }
     }
     @Test fun `latest preserves advertised series offset and selected needs only home metadata`() {
-        val recent = s.kioskList.defaultKioskExtractor.apply { fetchPage() }
+        val recent = s.kioskList.getExtractorById("Latest", null).apply { fetchPage() }
         assertEquals("${AlBadrUrls.BASE}/detail/rec40", recent.initialPage.items.single().url)
         assertTrue(d.requests.any { it.contains("page=20") })
         val requests = d.requests.size
@@ -134,12 +134,12 @@ class AlBadrTest {
         assertEquals(requests, d.requests.size)
         assertTrue(selected.initialPage.items.none { (it as StreamInfoItem).streamType == StreamType.AUDIO_LIVE_STREAM })
     }
-    @Test fun `lecture and sermon feeds sample all declared collections without injecting live`() {
-        for ((name, count) in mapOf("Lectures" to 2, "Sermons" to 9)) {
+    @Test fun `lecture and sermon feeds paginate lazily without injecting live or visiting every collection`() {
+        for (name in listOf("Lectures", "Sermons")) {
+            val before = d.requests.size
             val k = s.kioskList.getExtractorById(name, null).apply { fetchPage() }
-            // Synthetic collections intentionally share a recording; de-duplicate that exact identity.
-            assertEquals(1, k.initialPage.items.size)
-            assertEquals(count, d.requests.count { it.contains("/sub/") } - if (name == "Sermons") 2 else 0)
+            assertEquals(20, k.initialPage.items.size); assertTrue(k.initialPage.hasNextPage())
+            assertEquals(1, d.requests.size - before)
         }
         assertTrue(d.requests.none { it == AlBadrUrls.MIXLR })
     }

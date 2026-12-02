@@ -61,10 +61,8 @@ internal fun pageOffset(page: Page?, owner: String): Int {
 }
 internal fun AlBadrService.lessonPage(data: LessonPage, owner: String) = InfoItemsPage(data.lessons.map(::lessonItem), data.next?.let { Page("$owner#offset=$it") }, emptyList())
 internal fun AlBadrService.feed(name: String, downloader: Downloader): List<StreamInfoItem> = when (name) {
-    "Recent" -> site.latest(downloader).map(::lessonItem)
+    "Latest" -> site.latest(downloader).map(::lessonItem)
     "Selected" -> site.selected(downloader).map(::lessonItem)
-    "Lectures", "Sermons" -> SPECIAL.keys.filter { if (name == "Lectures") it in listOf("220", "221") else it !in listOf("220", "221") }
-        .mapNotNull { site.series(it, 0, downloader).lessons.firstOrNull() }.distinctBy { it.slug }.map(::lessonItem)
     "البث المباشر" -> site.live(downloader)?.let { listOf(liveItem(it)) }.orEmpty()
     else -> invalid("unknown feed")
 }
@@ -72,11 +70,16 @@ private val marks = Regex("[\\u0300-\\u036f\\u064b-\\u065f\\u0670ـ]")
 private fun fold(value: String) = Normalizer.normalize(value.lowercase(Locale.ROOT), Normalizer.Form.NFKD).replace(marks, "")
     .replace('ى', 'ي').replace('ة', 'ه').replace('ؤ', 'و').replace('ئ', 'ي')
 class AlBadrKioskExtractor(private val provider: AlBadrService, handler: ListLinkHandler, name: String) : KioskExtractor<StreamInfoItem>(provider, handler, name) {
-    private var rows = emptyList<StreamInfoItem>()
-    override fun onFetchPage(downloader: Downloader) { rows = provider.feed(id, downloader) }
-    override fun getName() = if (id == "البث المباشر" && isPageFetched && rows.isEmpty()) "البث المباشر — لا يوجد بث عام حالياً" else FEEDS[id] ?: invalid("unknown feed")
-    override fun getInitialPage(): InfoItemsPage<StreamInfoItem> { assertPageFetched(); return InfoItemsPage(rows, null, emptyList()) }
-    override fun getPage(page: Page): InfoItemsPage<StreamInfoItem> = invalid("feed has no continuation")
+    private var initial: InfoItemsPage<StreamInfoItem> = InfoItemsPage.emptyPage()
+    private fun load(page: Page?, d: Downloader): InfoItemsPage<StreamInfoItem> {
+        if (id in listOf("Recent", "Lectures", "Sermons")) return provider.libraryPage(url, id, page, d)
+        if (page != null) invalid("homepage selections and live have no continuation")
+        return InfoItemsPage(provider.feed(id, d), null, emptyList())
+    }
+    override fun onFetchPage(downloader: Downloader) { initial = load(null, downloader) }
+    override fun getName() = if (id == "البث المباشر" && isPageFetched && initial.items.isEmpty()) "البث المباشر — لا يوجد بث عام حالياً" else FEEDS[id] ?: invalid("unknown feed")
+    override fun getInitialPage(): InfoItemsPage<StreamInfoItem> { assertPageFetched(); return initial }
+    override fun getPage(page: Page): InfoItemsPage<StreamInfoItem> = load(page, downloader)
 }
 class AlBadrSearchExtractor(private val provider: AlBadrService, handler: SearchQueryHandler) : SearchExtractor(provider, handler) {
     private var initial: InfoItemsPage<InfoItem> = InfoItemsPage.emptyPage()
@@ -123,8 +126,8 @@ class AlBadrTabExtractor(private val provider: AlBadrService, handler: ListLinkH
         if (tab !in tabs(id)) invalid("unsupported tab")
         return when (tab) {
             ChannelTabs.TRACKS -> {
-                if (page != null) invalid("latest samples have no continuation")
-                InfoItemsPage(provider.feed("Recent", downloader).toList<InfoItem>(), null, emptyList())
+                val p = provider.libraryPage(url, "Recent", page, downloader)
+                InfoItemsPage(p.items.toList<InfoItem>(), p.nextPage, p.errors)
             }
             ChannelTabs.CHANNELS -> itemPage(CATEGORIES.keys.asSequence().map { provider.channelItem("category/$it") as InfoItem }, url, page)
             else -> itemPage((if (id.startsWith("category/")) provider.site.category(id.substringAfter('/'), downloader).asSequence() else provider.allSeries(downloader))
