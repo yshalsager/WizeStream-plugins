@@ -7,6 +7,11 @@ pluginManagement {
 
 rootProject.name = "wizestream-plugins"
 
+if (providers.gradleProperty("includeAlukah").orNull == "true") {
+    include(":alukah")
+    project(":alukah").projectDir = file("plugins/alukah")
+}
+
 include(":shkhudheir")
 project(":shkhudheir").projectDir = file("plugins/shkhudheir")
 
