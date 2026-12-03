@@ -2,7 +2,7 @@
 
 Native Kotlin plugins in one repository: one independently versioned `.ppp` per provider and one combined installation catalog. The original provider plan ports behavior from [grayjay-plugins](https://github.com/yshalsager/grayjay-plugins), not its JavaScript runtime. Faqieh is an additional native API integration.
 
-**Source version baseline:** All plugin manifests are `1 / 0.1.0`. Versions and paths in the validation notes below refer to earlier signed test builds or the existing public release, not to the current source manifests. The reset is not an in-place downgrade. Before distributing new packages as updates, use version codes higher than those already distributed; never replace the published QuranicAudio v1 bytes.
+**Source versions:** QuranicAudio is `4 / 0.1.3` so it can update the published v1 and the signed v3 test build. All other plugin manifests are `1 / 0.1.0`. Versions and paths in the validation notes below refer to earlier signed test builds or the existing public release, not to the current source manifests. The reset is not an in-place downgrade. Before distributing new packages as updates, use version codes higher than those already distributed; never replace the published QuranicAudio v1 bytes.
 
 ## First slice: QuranicAudio
 
