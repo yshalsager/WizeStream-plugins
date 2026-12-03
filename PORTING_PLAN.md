@@ -159,9 +159,9 @@ For each provider, inventory its source, config settings/allowed domains, shared
 6. **Subtitles:** Prove that generated timed text works through the host subtitle API; do not assume Grayjay subtitle callbacks/data URLs can be copied unchanged. Fetch Quran text lazily. Preserve ayah chapter labels as an independent navigation surface.
 7. **Host baseline:** Native API `2.0` alone does not guarantee every current SDK method exists in the released host. Choose and pin the supported upstream/fork baseline, export its SDK, and set honest `minHostVersionCode` values. The template's `1052000` is a starting point, not evidence of compatibility with all APIs in the inspected checkout.
 
-## 5. Port order: all 25 providers
+## 5. Port order: original 25-provider inventory
 
-Order is based on inspected source complexity and playback risks, not a claim that upstream sites are currently healthy. Complete and test each plugin before adding it to the published catalog.
+Order is based on inspected source complexity and playback risks, not a claim that upstream sites are currently healthy. The waves are the original inventory; Internet Archive and Baheth no longer need separate ports (see below). Complete and test each plugin before adding it to the published catalog.
 
 | Wave | Providers | Focus |
 | --- | --- | --- |
@@ -173,8 +173,19 @@ Order is based on inspected source complexity and playback risks, not a claim th
 
 The YouTube handoff now has a successful SDK-level probe; apply it in the first dependent provider and verify actual playback and saved-state behavior before claiming full runtime parity. Other nested-content gaps should be resolved before their dependent ports rather than deferred until wave 4. Later waves can proceed independently once shared packaging and API assumptions are proven.
 
+### Covered outside the porting backlog
+
+- **Internet Archive (`archiveorg`)** — use the existing [native WizeStream plugin](https://github.com/wizdom13/InternetArchive-WizeStream-Plugin), not a duplicate port. Both implementations support public audio/video search, item playlists and direct file playback. The native plugin returns item playlists from search and uses explicit original/derivative metadata to group alternate encodings. Our Grayjay implementation additionally exposes creator browsing, separate recording and playlist search, media filters, sort options and suggestions. Revisit those gaps upstream only if needed.
+- **Baheth (`baheth`)** — migrated to Faqieh. Use the existing Faqieh provider; no separate Baheth port is planned.
+
+### Deferred validation
+
+- **Mixlr** — skip the standalone port for now; retain AlBadr’s existing integration.
+- **Alukah** — audiobook-only prototype implemented and tested against local HTML snapshots. Public catalog and book metadata requests returned HTTP 403 with a Cloudflare challenge on desktop, while a sample MP3 was reachable. Keep the provider opt-in until ordinary WizeStream access works on Android. See [`plugins/alukah/README.md`](plugins/alukah/README.md).
+
 ### Additional provider backlog
 
+- **Quranpedia (الموسوعة القرآنية) — implemented for whole-surah playback.** Use the documented, unauthenticated [`GET /v1/reciters`](https://api.quranpedia.net/v1/reciters) as the runtime catalog. A live request returned HTTP 200 and a top-level array of 261 reciter groups (374 collections: 297 by surah and 77 by ayah), matching the `data` array of the sampled [official dump](https://api.quranpedia.net/dumps#sec-reciters). Each entry includes its collection ID, narration, recitation type, available surahs and audio server URL. The [provider](plugins/quranpedia/README.md) fetches the catalog at runtime for reciter browsing, search, paginated surah feeds and playlists that preserve partial collections. Ayah playback is deferred. No dump or recordings are bundled.
 - **FAQieh** — additional provider outside the 25 Grayjay ports; [API reference](https://faqieh.com/api), [OpenAPI specification](https://faqieh.com/api-docs/openapi.yml). The owner prioritized it as the second provider; implementation is under `plugins/faqieh`, version `1 / 0.1.0` after the owner-requested unpublished version reset, with current features retained; not yet released.
   - **Implemented:** Audio/Video feeds; recording, speaker, channel, playlist and transcript search; speaker/channel Tracks/Videos/Playlists tabs; paginated playlists; profile-bound video preference and bounded metadata cache; native cached audio with lazy SRT URLs and a Play video Related-item shortcut; built-in YouTube handoff with the Arabic صوتي suffix for uncached audio; Listen/Video selection remains manual. Ten recording feeds include eight documented topic keyword searches; three separate native channel-style directories expose all speakers, channels and playlists and can be followed/pinned as Channel home tabs. Missing video never substitutes cached audio. Bounded Mofied sessions are deliberately excluded: a normal extractor cannot enforce their ordered reminders and active-time policy. No host changes or separately installed YouTube plugin were added.
   - **Fit:** public, read-only `/api/v1` JSON endpoints for speakers, channels, playlists, media, cross-type search, and timed transcripts. No authentication or embedded API credential is required. Catalog browsing and cached-audio playback have high feasibility and medium expected implementation complexity.
