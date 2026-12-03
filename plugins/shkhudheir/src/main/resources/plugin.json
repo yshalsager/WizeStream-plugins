@@ -1,0 +1,16 @@
+{
+  "pluginId": "io.github.yshalsager.wizestream.shkhudheir",
+  "name": "عبد الكريم الخضير",
+  "versionCode": 1,
+  "versionName": "0.1.0",
+  "icon": "icon.png",
+  "host": "wizestream",
+  "apiVersion": "2.0",
+  "minHostVersionCode": 1056000,
+  "minAndroidSdk": 24,
+  "requiredCapabilities": [],
+  "author": "yshalsager",
+  "entryClass": "io.github.yshalsager.wizestream.shkhudheir.KhudheirPlugin",
+  "description": "Official lesson series, searchable series directory, and recorded fatwa links.",
+  "issueUrl": "https://github.com/yshalsager/WizeStream-plugins/issues"
+}
