@@ -7,6 +7,9 @@ pluginManagement {
 
 rootProject.name = "wizestream-plugins"
 
+include(":salehaf")
+project(":salehaf").projectDir = file("plugins/salehaf")
+
 include(":drosq8")
 project(":drosq8").projectDir = file("plugins/drosq8")
 
