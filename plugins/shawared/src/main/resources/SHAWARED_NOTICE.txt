@@ -19,6 +19,6 @@ Recordings belong to their reciters and are excluded from Shawared's repository
 licenses. No recordings are bundled or mirrored. Audio integration permissions
 must be clarified before public release; public availability is not a license.
 
-Shawared's name/mark is not covered by the content license. icon.png is an original
-generic waveform made for this plugin (AGPL-3.0-only), not Shawared's official mark.
+icon.png adapts the official Shawared mark from https://shawared.com/favicon.svg
+for monochrome host tinting. Branding rights remain with their holders.
 No per-poem artwork or upstream screenshots are included.

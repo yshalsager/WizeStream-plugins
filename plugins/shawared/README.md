@@ -1,6 +1,6 @@
 # Shawared · شوارد
 
-Independent native audio provider, version **3 / 0.1.2** (Arabic content labels; earlier reset/test builds preserved), for WizeStream **1.56.0+**, Android **API 24+**. Implemented and locally checked; **unpublished**. The owner reports the earlier signed v1 working perfectly; host/Android versions and individually enumerated checks were not recorded. The current candidate's new feed picker entries and concurrent-cache fix have not been device-retested.
+Independent native audio provider, source version **1 / 0.1.0** (Arabic content labels; earlier reset/test builds preserved), for WizeStream **1.56.0+**, Android **API 24+**. Implemented and locally checked; **unpublished**. The owner reports the earlier signed v1 working perfectly; host/Android versions and individually enumerated checks were not recorded. The current candidate's new feed picker entries and concurrent-cache fix have not been device-retested.
 
 ## Features
 
@@ -46,17 +46,17 @@ Offline fixtures are synthetic. Tests cover URL boundaries, catalog/bundle valid
 
 The opt-in live test checks all 36 feeds and their complete pagination against the real catalog, loads the `a-ankarta-daran` poem and its reciter, then requests only 64 audio bytes. It checks upstream metadata and HTTP range behavior, **not Android media decoding or transcript UI**.
 
-Package: `build/plugin/shawared-3.ppp` (relative to this module). The current combined local test catalog is `build/testing/arabic-entries/index.json` at repository root. Arabic feed/filter labels retain old feed IDs and URLs; cached custom host-tab titles may need renaming. Earlier signed test bundles remain preserved in `build/testing/shawared-v1/` and `build/testing/shawared-v2/`.
+Earlier signed logo update: `build/testing/shawared-v4/index.json`, with `shawared-4.ppp` alongside it. Restart WizeStream after updating. Version 3 remains in the unchanged combined catalog at `build/testing/arabic-entries/index.json`. Arabic feed/filter labels retain old feed IDs and URLs; cached custom host-tab titles may need renaming. Earlier signed test bundles remain preserved in `build/testing/shawared-v1/` and `build/testing/shawared-v2/`.
 
-The earlier source reset was not an in-place upgrade for test versions 1 or 2. Current version 3 is higher than both, uses the same publisher, and retains their saved identities. No downgrade, uninstall or device changes were performed. The plugin ID, publisher identity and saved URLs are unchanged. Ordinary build tasks do not sign, publish, install, or modify host code.
+The earlier source reset was not an in-place upgrade for test versions 1 or 2. Version 4 updates all previous test versions, uses the same publisher, and retains their saved identities. No downgrade, uninstall or device changes were performed. The plugin ID, publisher identity and saved URLs are unchanged. Ordinary build tasks do not sign, publish, install, or modify host code.
 
 ## Rights and release gate
 
 See [`src/main/resources/SHAWARED_NOTICE.txt`](src/main/resources/SHAWARED_NOTICE.txt), which is included in the package.
 
-- Provider code and original generic waveform icon: AGPL-3.0-only. No upstream PolyForm-licensed application implementation was copied.
+- Provider code: AGPL-3.0-only. No upstream PolyForm-licensed application implementation was copied.
 - Shawared's edited text/timings and derived transcript: CC BY-NC-SA 4.0, with source, attribution, license and conversion notice in the description/package. No upstream content corpus is bundled.
 - Recordings belong to their reciters; the repository licenses do not grant audio rights. No recordings are bundled or mirrored.
-- The icon is **not Shawared's official mark**; trademark rights are not implied.
+- The icon uses [Shawared's official mark](artwork/README.md) adapted for host tinting. Review branding permissions before public redistribution.
 
 **Before any public catalog release:** clarify permission for audio integration, review noncommercial/share-alike obligations and naming, and device-test the exact signed candidate. Adding this module includes it in automatic combined-catalog builds; do not tag a release before these checks. Existing published provider manifests and shared packaged license files are left unchanged to preserve their bytes.
