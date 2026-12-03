@@ -49,8 +49,9 @@ class RepositoryBuildTest {
         assertFalse(File(repo, "stale.ppp").exists())
         @Suppress("UNCHECKED_CAST")
         val entries = PluginRepository.readJson(File(repo, "index.json"))["plugins"] as List<Map<String, Any?>>
+        // Alukah is an opt-in prototype; this runner exercises the default release catalog.
         val expectedPackages = File(workspace, "plugins").listFiles().orEmpty().filter {
-            File(it, "src/main/resources/plugin.json").isFile
+            it.name != "alukah" && File(it, "src/main/resources/plugin.json").isFile
         }.map { provider ->
             val providerManifest = PluginRepository.readJson(File(provider, "src/main/resources/plugin.json"))
             "${provider.name}-${providerManifest["versionCode"]}.ppp"
