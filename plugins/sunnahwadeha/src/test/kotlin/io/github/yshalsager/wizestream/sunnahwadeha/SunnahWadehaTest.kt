@@ -62,7 +62,7 @@ class SunnahWadehaTest {
         assertEquals(12345, created.serviceId)
         assertEquals(m.getString("name"), created.serviceInfo.name)
         assertEquals(listOf("AUDIO"), created.serviceInfo.mediaCapabilities.map { it.name })
-        assertEquals(3, m.getInt("versionCode"))
+        assertEquals(1, m.getInt("versionCode"))
     }
 
     @Test fun `handlers strictly separate lessons playlists directories and unsupported live URLs`() {

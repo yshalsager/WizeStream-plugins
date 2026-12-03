@@ -1,8 +1,8 @@
 {
   "pluginId": "io.github.yshalsager.wizestream.binbaz",
   "name": "BinBaz",
-  "versionCode": 2,
-  "versionName": "0.1.1",
+  "versionCode": 1,
+  "versionName": "0.1.0",
   "host": "wizestream",
   "apiVersion": "2.0",
   "author": "yshalsager",

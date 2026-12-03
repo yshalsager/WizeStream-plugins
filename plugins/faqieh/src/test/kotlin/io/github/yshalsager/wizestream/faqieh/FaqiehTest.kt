@@ -52,7 +52,7 @@ class FaqiehTest {
         val created = entry.createService(54321, context)
         assertEquals(54321, created.serviceId)
         assertEquals(manifest.getString("name"), created.serviceInfo.name)
-        assertEquals(5, manifest.getInt("versionCode"))
+        assertEquals(1, manifest.getInt("versionCode"))
         assertEquals("boolean", manifest.getArray("settings").getObject(0).getString("type"))
         val icon = ImageIO.read(javaClass.getResource("/icon.png"))
         assertEquals(256, icon.width)

@@ -2,6 +2,8 @@
 
 Native Kotlin plugins in one repository: one independently versioned `.ppp` per provider and one combined installation catalog. The original provider plan ports behavior from [grayjay-plugins](https://github.com/yshalsager/grayjay-plugins), not its JavaScript runtime. Faqieh is an additional native API integration.
 
+**Source version baseline:** All plugin manifests are `1 / 0.1.0`. Versions and paths in the validation notes below refer to earlier signed test builds or the existing public release, not to the current source manifests. The reset is not an in-place downgrade. Before distributing new packages as updates, use version codes higher than those already distributed; never replace the published QuranicAudio v1 bytes.
+
 ## First slice: QuranicAudio
 
 Implemented under [`plugins/quranicaudio`](plugins/quranicaudio):
@@ -52,11 +54,11 @@ Site forms/pages use a provider-private, fixed-origin HTTPS transport because th
 
 ## Shawared: implemented, unpublished
 
-[`plugins/shawared`](plugins/shawared) adds an independent **3 / 0.1.2** audio provider (Arabic content labels; earlier unpublished reset/test builds preserved): **36 main feeds** (Recent, 22 Arabic themes, 13 reciters), Arabic/English metadata search, poet/reciter directories and Tracks tabs, direct M4A playback, verse links, and **inline Arabic timestamped transcripts** generated from Shawared's poem text and half-verse timings. Open **Transcript** in the host's description/details section to read, search, copy or tap a line to seek. This uses the existing transcript feature, not caption overlays in Listen/background/car mode; no host changes or subtitle server are required.
+[`plugins/shawared`](plugins/shawared) adds an independent **4 / 0.1.3** audio provider (Arabic content labels; earlier unpublished reset/test builds preserved): **36 main feeds** (Recent, 22 Arabic themes, 13 reciters), Arabic/English metadata search, poet/reciter directories and Tracks tabs, direct M4A playback, verse links, and **inline Arabic timestamped transcripts** generated from Shawared's poem text and half-verse timings. Open **Transcript** in the host's description/details section to read, search, copy or tap a line to seek. This uses the existing transcript feature, not caption overlays in Listen/background/car mode; no host changes or subtitle server are required.
 
 The provider uses `https://shawared.com/content/v1/` and `https://audio.shawared.com/`, with a profile-bound one-hour catalog cache, bounded bundle cache and serializable local paging. Directory shortcuts appear in people search and Related; follow/pin them as **Channel** home tabs. It does not expose Shawared's device-local playlists or implement its reading/memorization UI. Full details, limitations and validation commands are in the [provider README](plugins/shawared/README.md).
 
-Offline SDK/serialization tests, an opt-in live check of all 36 feed lists and native packaging checks are covered. The owner reports v1 working perfectly; exact host/Android versions and individually enumerated checks were not recorded. The current candidate's new feed picker entries and concurrent-cache fix have not been device-retested. The earlier v1 reset was not an in-place upgrade for test versions 1 or 2; the current v3 is above both. Earlier signed test bundles are preserved, and no device changes were performed. This implementation is not published. Its generic waveform icon is original, not Shawared's mark. Shawared text/timings and derived transcripts are CC BY-NC-SA 4.0; recordings have separate reciter rights. **Clarify audio integration permissions and content-license obligations before publishing a combined catalog containing this module.** Existing released provider versions and shared packaged notices are unchanged.
+Offline SDK/serialization tests, an opt-in live check of all 36 feed lists and native packaging checks are covered. The owner reports v1 working perfectly; exact host/Android versions and individually enumerated checks were not recorded. The current candidate's new feed picker entries and concurrent-cache fix have not been device-retested. The earlier v1 reset was not an in-place upgrade for test versions 1 or 2; the earlier signed v4 could update both. Earlier signed test bundles are preserved, and no device changes were performed. This implementation is not published. Version 4 uses [Shawared's official mark](plugins/shawared/artwork/README.md) adapted for host tinting. Signed update: `build/testing/shawared-v4/index.json`; restart after updating to reload the icon. Shawared text/timings and derived transcripts are CC BY-NC-SA 4.0; recordings have separate reciter rights. **Clarify audio integration permissions and content-license obligations before publishing a combined catalog containing this module.** Published packages and shared packaged notices are unchanged.
 
 ## Sunnah Wadeha: implemented, unpublished
 
@@ -72,7 +74,7 @@ All seven providers expose Arabic main-feed entries, search modes/filter heading
 | --- | --- |
 | QuranicAudio | 3 / 0.1.2 |
 | Faqieh | 5 / 0.1.4 |
-| Shawared | 3 / 0.1.2 |
+| Shawared | 4 / 0.1.3 |
 | Tilawat Al Haramain | 9 / 0.1.8 |
 | MP3Quran | 4 / 0.1.3 |
 | Sunnah Wadeha | 3 / 0.1.2 |
@@ -111,6 +113,22 @@ The book/lecture feeds now paginate across their actual series rather than stopp
 [`plugins/kalelm`](plugins/kalelm) implements **1 / 0.1.0**, displayed as **كنوز العلم**, the official successor announced by DrosUAE. Four updated Arabic feeds use Kalelm; Quran and منظومات remain explicitly labelled DrosUAE archives. Real speaker/series taxonomies preserve hierarchical browsing and genuine collection playlists. Audio and taxonomy search are paginated; raw WordPress headers prevent truncation after unsupported rows are filtered. Source namespaces keep the two sites' numeric IDs separate; public slugs reopen by canonical IDs. No host change, new runtime dependency or invented timing/recording date.
 
 The [provider README](plugins/kalelm/README.md) records exact scope and network evidence: initial current API requests returned **521**, but a later controlled comparison returned identical current JSON with **200** to Python and Java; the archive returned **200** to Python and **403/challenge** to Java. That desktop result does not establish Android failure. At the owner's request, both archive feeds remain in the signed local device candidate: `build/testing/kalelm-v1/index.json`, with `kalelm-1.ppp` and a `DEVICE_TEST.md` record alongside it. The original publisher is retained and signed-catalog verification passed. The owner subsequently tested the signed v1 candidate and reported **"tested, all works"**; all six feeds remain enabled. Device model, Android/WizeStream versions and individually enumerated checks were not recorded; no developer-side device operation was performed. The 22 offline tests, root check (250 provider tests), native DEX packaging and disposable signing/catalog integration passed; final code review is clean. No challenge bypass or host change was made. Official successor artwork/provenance is included. Broader device/version coverage and content/artwork/integration rights remain release gates.
+
+## Quranpedia: native candidate
+
+[`plugins/quranpedia`](plugins/quranpedia) adds **الموسوعة القرآنية** (v3 / 0.1.2): three paginated whole-surah feeds, a reciter directory, Arabic search, and complete or partial playlists from the live Quranpedia reciters API. Related offers the same surah by other reciters. Signed update: `build/testing/quranpedia-v3/index.json`. No dump is bundled; ayah playback is not included.
+
+## DrosQ8: native candidate
+
+[`plugins/drosq8`](plugins/drosq8) adds **دروس الكويت** (v2 / 0.1.1): a paginated official lesson category, nested audio directories, direct-recording playlists, site search, MP3 playback and the official site wordmark. Signed local catalog: `build/testing/drosq8-v2/index.json`.
+
+## Saleh Al Sheikh: native candidate
+
+[`plugins/salehaf`](plugins/salehaf) adds **صالح آل الشيخ** (v1 / 0.1.0): lecture, sermon and recorded-fatwa feeds, Arabic title search and direct MP3 playback. The official site logo is included. Signed local catalog: `build/testing/salehaf-v1/index.json`.
+
+## Al-Khudheir: native candidate
+
+[`plugins/shkhudheir`](plugins/shkhudheir) adds **عبد الكريم الخضير** (v2 / 0.1.1): three series feeds, a pinnable series directory, searchable playlists, and playback from lesson and recorded-fatwa links. The official site icon is included. Signed local update: `build/testing/shkhudheir-v2/index.json`.
 
 ## Toolchain and SDK
 
@@ -248,7 +266,8 @@ There is no manual artifact download, release creation, or promotion step. The w
 2. Apply `plugins { id("wizestream-plugin") }` in its module build file.
 3. Include/map its module in `settings.gradle.kts` as QuranicAudio does. Root checks/packages/catalog tasks discover included subprojects automatically.
 4. Choose a permanent ID/name, preserve the host-provided service ID, and advertise only implemented capabilities.
-5. Run its tests and package checks. Extract shared Kotlin source only when a second provider actually needs it; no shared runtime module is installed separately.
+5. Include the official service icon, adapted for host tinting, and verify it is in the first test package.
+6. Run its tests and package checks. Extract shared Kotlin source only when a second provider actually needs it; no shared runtime module is installed separately.
 
 ## License
 
